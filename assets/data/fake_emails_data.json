@@ -1,0 +1,137 @@
+[
+  {
+    "title": "Your Inbox is a Mess. We'll Clean It Up",
+    "image": "assets/images/sender.png",
+    "sender": "MailerX",
+    "receiver": "you@example.com",
+    "message": "Hi there 👋,\n\nWe noticed your inbox has over 3,000 unread messages. MailerX can help you clean, organize, and unsubscribe from junk mail in just a few clicks.\n\nStart your free cleanup today!\n\n— The MailerX Team",
+    "isRead": false,
+    "date": "Oct 27, 2025"
+  },
+  {
+    "title": "Translate Emails Instantly",
+    "image": "assets/images/sender.png",
+    "sender": "MailerX",
+    "receiver": "you@example.com",
+    "message": "Hello,\n\nNeed to read an email in another language? With MailerX Translate, you can instantly translate messages between 40+ languages while keeping the original layout intact.\n\nTry translating your next email today!",
+    "isRead": true,
+    "date": "Oct 27, 2025"
+  },
+  {
+    "title": "Generate Smart Replies",
+    "image": "assets/images/sender.png",
+    "sender": "AI",
+    "receiver": "you@example.com",
+    "message": "Hey!\n\nWe've just launched Smart Reply — your new AI assistant that writes context-aware responses for you. Whether you're replying to clients or friends, you'll sound polished every time.\n\nGive it a try in your next email thread!",
+    "isRead": false,
+    "date": "Oct 27, 2025"
+  },
+  {
+    "title": "Summarize Long Email Threads",
+    "image": "assets/images/sender.png",
+    "sender": "MailerX",
+    "receiver": "you@example.com",
+    "message": "Hello,\n\nWe know long email chains can be overwhelming. Our summarizer gives you a clear overview of what's important — who said what, and what decisions were made.\n\nPerfect for staying on top of busy conversations!",
+    "isRead": true,
+    "date": "Oct 27, 2025"
+  },
+  {
+    "title": "Your Weekly Report Is Ready",
+    "image": "assets/images/sender.png",
+    "sender": "Blogger",
+    "receiver": "you@example.com",
+    "message": "Hi,\n\nYour weekly inbox performance report is ready! You reduced unread emails by 46% this week — great progress.\n\nView your full report in the MailerX dashboard for more insights.\n\n— Analytics Team",
+    "isRead": true,
+    "date": "Oct 27, 2025"
+  },
+  {
+    "title": "Upgrade to Pro for Unlimited Cleanups",
+    "image": "assets/images/sender.png",
+    "sender": "MailerX",
+    "receiver": "you@example.com",
+    "message": "Hello,\n\nYou've reached your monthly limit of 5 free inbox cleanups. Upgrade to MailerX Pro for unlimited access, advanced filtering, and real-time priority sorting.\n\nPlans start at just $3.99/month.\n\n— MailerX Billing",
+    "isRead": false,
+    "date": "Oct 27, 2025"
+  },
+  {
+    "title": "Security Alert: New Login Detected",
+    "image": "assets/images/sender.png",
+    "sender": "Gmail",
+    "receiver": "you@example.com",
+    "message": "Hi,\n\nWe detected a new login to your MailerX account from a Windows device in Paris, France.\n\nIf this was you, no action is needed. If not, please reset your password immediately.\n\n— MailerX Security Team",
+    "isRead": false,
+    "date": "Oct 27, 2025"
+  },
+  {
+    "title": "🎉 You've Been Invited to Beta Test MailerX Mobile",
+    "image": "assets/images/sender.png",
+    "sender": "MailerX",
+    "receiver": "you@example.com",
+    "message": "Congratulations!\n\nYou've been selected to test the new MailerX Mobile app before public release. Enjoy faster sync, offline access, and AI categorization.\n\nTap below to join the beta program.\n\n— The MailerX Dev Team",
+    "isRead": false,
+    "date": "Oct 27, 2025"
+  },
+  {
+    "title": "Team Collaboration Features Are Live!",
+    "image": "assets/images/sender.png",
+    "sender": "Adobe",
+    "receiver": "you@example.com",
+    "message": "Hey there,\n\nWe've just rolled out shared inboxes and team notes. Now you and your teammates can manage group emails together seamlessly.\n\nStart collaborating today — it's available on all plans!",
+    "isRead": true,
+    "date": "Oct 24, 2025"  
+  },
+  {
+    "title": "Daily Summary: You're All Caught Up ✅",
+    "image": "assets/images/sender.png",
+    "sender": "MailerX",
+    "receiver": "you@example.com",
+    "message": "Good evening,\n\nYou've replied to all pending messages and archived 15 old threads today. Great job staying organized!\n\nSee you tomorrow for a fresh start.\n\n— MailerX Daily Summary",
+    "isRead": true,
+    "date": "Oct 21, 2025"
+  },
+  {
+    "title": "Q4 Product Roadmap: What's Coming Next",
+    "image": "assets/images/sender.png",
+    "sender": "MailerX",
+    "receiver": "you@example.com",
+    "message": "Dear MailerX Community,\n\nWe're excited to share our product roadmap for Q4 2025 and give you a sneak peek at what we've been building behind the scenes.\n\nFirst and foremost, we want to thank you for being part of our journey. Your feedback has been instrumental in shaping the features we're about to unveil. We've listened carefully to your requests, analyzed usage patterns, and identified pain points that we're committed to solving.\n\nHere's what's coming:\n\n1. Advanced Email Scheduling\nYou asked for it, and we delivered. Soon you'll be able to schedule emails to send at optimal times based on recipient time zones and engagement patterns. Our AI will analyze when your contacts are most likely to read and respond, maximizing your email effectiveness.\n\n2. Smart Folder Organization\nWe're introducing intelligent folders that automatically categorize your emails based on content, sender importance, and your interaction history. No more manual sorting—let MailerX do the heavy lifting.\n\n3. Voice-to-Email Composition\nDictate your emails naturally, and our advanced speech recognition will transcribe them with proper formatting, punctuation, and even suggested improvements. Perfect for busy professionals on the go.\n\n4. Enhanced Privacy Controls\nYour privacy matters. We're implementing end-to-end encryption for all your emails, ensuring that only you and your intended recipients can read your messages. Additional features include sender verification badges and phishing detection.\n\n5. Integration Hub\nConnect MailerX with your favorite productivity tools—Slack, Trello, Asana, Notion, and more. Create automated workflows that trigger actions across platforms based on email events.\n\n6. Dark Mode Enhancement\nWe're completely redesigning our dark mode to be easier on the eyes during late-night email sessions. Expect reduced eye strain and improved readability.\n\nThese features will roll out gradually throughout the quarter. Pro users will get early access, while free tier users will see them by December.\n\nWe're also working on performance improvements that will make MailerX 40% faster and reduce battery consumption on mobile devices by 30%.\n\nStay tuned for more updates, and as always, keep the feedback coming!\n\nBest regards,\n\nSarah Chen\nHead of Product, MailerX\n\nP.S. - Want to influence what we build next? Join our Product Advisory Board by replying to this email.",
+    "isRead": false,
+    "date": "Oct 30, 2025"
+  },
+  {
+    "title": "Understanding Our New Privacy Policy Changes",
+    "image": "assets/images/sender.png",
+    "sender": "MailerX Legal",
+    "receiver": "you@example.com",
+    "message": "Dear Valued User,\n\nWe're writing to inform you about important updates to our Privacy Policy, effective November 15, 2025. We believe in transparency, so we want to explain exactly what's changing and why.\n\nWhat's Changing:\n\nWe've updated our policy to reflect new AI features and to comply with recent data protection regulations in the EU, UK, and California. Here are the key changes:\n\n1. AI Processing Disclosure\nOur new AI features (Smart Reply, Email Summarization, and Translation) process your email content to provide these services. We want to be crystal clear: your data is processed in real-time and is never stored permanently or used to train our AI models. You can opt out of AI features at any time in Settings > Privacy > AI Processing.\n\n2. Data Retention Periods\nWe're reducing our data retention periods. Previously, we kept deleted emails in our systems for 90 days. Now, when you permanently delete an email, it's removed from our servers within 24 hours. Backup copies are retained for 30 days for disaster recovery purposes only.\n\n3. Third-Party Sharing\nWe've always been committed to not selling your data, and that hasn't changed. However, we now provide more detailed information about the service providers we work with (cloud hosting, analytics, customer support) and exactly what data they can access.\n\n4. Your Rights\nYou have the right to:\n- Access all data we hold about you\n- Request deletion of your account and all associated data\n- Export your emails and settings\n- Opt out of analytics and improvement programs\n- Request human review of any AI-generated content decisions\n\n5. Cookie Usage\nWe've simplified our cookie policy. Essential cookies are required for the service to function. All other cookies (analytics, personalization) require your explicit consent, which you can modify at any time.\n\nWhat Hasn't Changed:\n\nOur core commitments remain the same:\n- We never sell your personal data to third parties\n- We don't read your emails for advertising purposes\n- We use industry-standard encryption for data in transit and at rest\n- We conduct regular security audits and penetration testing\n- We notify you within 72 hours of any data breach\n\nHow to Review the Full Policy:\n\nThe complete updated Privacy Policy is available at mailerx.com/privacy. We've also created a side-by-side comparison document showing old vs. new text at mailerx.com/privacy-changes.\n\nYour Consent:\n\nBy continuing to use MailerX after November 15, 2025, you agree to the updated Privacy Policy. If you don't agree with these changes, you can export your data and close your account before that date by visiting Settings > Account > Close Account.\n\nWe understand that privacy policies can be dense and difficult to read. If you have any questions or concerns, our Privacy Team is here to help. Simply reply to this email, and a human (not a bot) will respond within 24 hours.\n\nThank you for trusting us with your communications.\n\nSincerely,\n\nMichael Torres\nChief Privacy Officer\nMailerX Inc.\n\nQuestions? Contact us at privacy@mailerx.com",
+    "isRead": true,
+    "date": "Oct 29, 2025"
+  },
+  {
+    "title": "How to Master Email Productivity: A Complete Guide",
+    "image": "assets/images/sender.png",
+    "sender": "MailerX Academy",
+    "receiver": "you@example.com",
+    "message": "Hello productivity enthusiast!\n\nWelcome to the MailerX Academy's comprehensive guide to email productivity. Whether you're drowning in messages or just looking to optimize your workflow, this guide will transform how you handle email.\n\nChapter 1: The Psychology of Email\n\nDid you know the average professional spends 28% of their workday on email? That's over 2 hours daily! Understanding why email is so time-consuming is the first step to improving your efficiency.\n\nThe constant influx of messages triggers our brain's novelty-seeking behavior. Each notification promises something new—a dopamine hit that keeps us checking our inbox compulsively. Breaking this cycle requires conscious effort and the right tools.\n\nChapter 2: The Two-Minute Rule\n\nIf an email takes less than two minutes to handle, do it immediately. This prevents small tasks from accumulating into an overwhelming backlog. Use MailerX's Quick Actions feature to reply, archive, or delegate without opening the full email.\n\nChapter 3: Batch Processing\n\nInstead of checking email continuously, schedule specific times for email processing:\n- Morning: 9:00 AM - Handle urgent items\n- Midday: 1:00 PM - Process new messages\n- End of day: 4:30 PM - Final check and cleanup\n\nMailerX's Focus Mode can automatically silence notifications outside these windows.\n\nChapter 4: The Four D's System\n\n1. Delete: Remove anything that doesn't require action\n2. Delegate: Forward to the appropriate person\n3. Defer: Schedule for later if it needs more than 5 minutes\n4. Do: Handle immediately if it's quick\n\nChapter 5: Template Mastery\n\nCreate templates for common responses. Studies show that 60% of professional emails follow predictable patterns. MailerX's Smart Templates learn from your writing style and suggest context-appropriate responses.\n\nHere are starter templates you should create:\n- Meeting requests\n- Status updates\n- Thank you notes\n- Declining requests politely\n- Following up on pending items\n\nChapter 6: Subject Line Optimization\n\nYour subject lines should be:\n- Specific and actionable\n- Front-loaded with key information\n- Free of vague terms like 'Quick question' or 'Touching base'\n\nGood example: 'Budget Approval Needed by Friday for Marketing Campaign'\nBad example: 'Quick question about that thing'\n\nChapter 7: Inbox Zero Philosophy\n\nInbox Zero doesn't mean having zero emails—it means zero unprocessed emails. Every message should have a clear next action or destination. Use MailerX's automatic categorization to sort incoming mail into:\n- Needs Reply\n- For Information\n- Waiting On Others\n- Archive\n\nChapter 8: Advanced Filtering\n\nSet up filters to automatically:\n- Route newsletters to a 'Read Later' folder\n- Flag emails from your boss or key clients\n- Archive CC'd messages where you're not the primary recipient\n- Highlight emails containing specific keywords\n\nChapter 9: Meeting Email Etiquette\n\nWhen scheduling meetings via email:\n- Propose 3 specific time slots\n- Include duration and agenda\n- Add video conferencing link\n- Specify time zone\n- Attach any preparation materials\n\nChapter 10: The Evening Review\n\nSpend 10 minutes before logging off to:\n- Check tomorrow's calendar\n- Prepare responses for complex emails\n- Set up reminders for follow-ups\n- Clear your archive folder\n\nImplementation Challenge:\n\nTry implementing one technique per week. Starting tomorrow, practice the Two-Minute Rule for 7 days. Track your results and email us your success story!\n\nBonus Resources:\n\nWe've created video tutorials, printable checklists, and workflow diagrams available at academy.mailerx.com/productivity\n\nYour homework: Audit your email habits this week. How many times do you check email? How long do you spend? What patterns do you notice? Reply to this email with your findings, and we'll send you a personalized productivity plan.\n\nRemember: Email is a tool that should work for you, not the other way around.\n\nHappy organizing!\n\nDr. Amanda Foster\nProductivity Specialist\nMailerX Academy",
+    "isRead": false,
+    "date": "Oct 28, 2025"
+  },
+  {
+    "title": "Critical: Server Maintenance Window - Action Required",
+    "image": "assets/images/sender.png",
+    "sender": "MailerX Operations",
+    "receiver": "you@example.com",
+    "message": "IMPORTANT NOTICE: Scheduled Maintenance\n\nDear MailerX User,\n\nWe're writing to inform you of critical infrastructure maintenance that will affect service availability.\n\nMaintenance Window:\nDate: November 5, 2025\nTime: 2:00 AM - 6:00 AM EST (7:00 AM - 11:00 AM GMT)\nDuration: Approximately 4 hours\n\nWhat's Happening:\n\nWe're upgrading our core infrastructure to improve performance, security, and reliability. This includes:\n\n1. Database Migration\nWe're moving to a new database architecture that will provide:\n- 3x faster email search\n- 50% reduction in load times\n- Better handling of large attachments\n- Improved reliability during high traffic\n\n2. Security Enhancements\nImplementing additional security layers:\n- Advanced DDoS protection\n- Enhanced encryption protocols\n- Improved anomaly detection\n- Strengthened authentication systems\n\n3. Infrastructure Expansion\nAdding new servers in three additional geographic regions to reduce latency for users in:\n- Southeast Asia\n- South America\n- Africa\n\nImpact on You:\n\nDuring the maintenance window:\n- ✗ You will NOT be able to access MailerX web or mobile apps\n- ✗ Sending and receiving emails will be temporarily unavailable\n- ✗ API access will be suspended\n- ✗ Scheduled emails will be queued and sent after maintenance completes\n\nWhat WILL Continue Working:\n- ✓ Emails sent to your MailerX address will be accepted and queued\n- ✓ No emails will be lost or delayed beyond the maintenance window\n- ✓ Your data remains secure and backed up\n\nHow to Prepare:\n\n1. Download Important Emails\nIf you need access to specific emails during the maintenance window, download them beforehand using File > Export.\n\n2. Schedule Around the Maintenance\nIf you have time-sensitive emails to send, schedule them before 2:00 AM EST or after 6:00 AM EST.\n\n3. Notify Your Contacts\nIf you're expecting urgent communications, inform your contacts about the maintenance window and provide an alternative contact method.\n\n4. Save Draft Emails\nAny unsaved draft emails should be saved or copied to a text file before maintenance begins.\n\n5. Update Mobile Apps\nEnsure you have the latest version of the MailerX mobile app. An update will be released on November 4th that includes offline mode improvements.\n\nPost-Maintenance:\n\nWhen service resumes:\n- All queued emails will be processed within 15 minutes\n- You may need to refresh your browser or restart the mobile app\n- If you experience any issues, clear your browser cache\n- Contact support if problems persist beyond 7:00 AM EST\n\nProgress Updates:\n\nWe'll provide real-time updates during maintenance:\n- Status page: status.mailerx.com\n- Twitter: @MailerXStatus\n- Email updates (sent to your backup email if provided)\n\nWhy This Maintenance Is Necessary:\n\nWe've experienced 300% user growth this year, and our current infrastructure, while reliable, is reaching capacity. This upgrade ensures we can continue providing fast, secure service as we scale.\n\nThe maintenance also addresses recent security recommendations from our annual penetration testing and prepares our systems for upcoming AI features that require additional computing power.\n\nCompensation:\n\nWe understand that scheduled downtime is inconvenient. As a thank you for your patience:\n- Pro users: 1 week of service added to your subscription\n- Free users: 3 months of Pro features unlocked\n\nCredits will be applied automatically within 48 hours after maintenance completes.\n\nQuestions or Concerns:\n\nOur support team has extended hours leading up to maintenance:\n- November 3-4: 24/7 support available\n- Live chat: mailerx.com/support\n- Phone: 1-800-MAILERX\n- Email: ops@mailerx.com\n\nWe apologize for any inconvenience and appreciate your understanding as we work to improve your MailerX experience.\n\nThank you for being part of the MailerX community.\n\nBest regards,\n\nJames Rodriguez\nVP of Operations\nMailerX Inc.\n\nP.S. - If the maintenance window poses significant problems for your business, please contact us directly. We may be able to arrange special accommodations for enterprise users.",
+    "isRead": false,
+    "date": "Oct 31, 2025"
+  },
+  {
+    "title": "Your Monthly Analytics Report: October 2025",
+    "image": "assets/images/sender.png",
+    "sender": "MailerX Analytics",
+    "receiver": "you@example.com",
+    "message": "Hello!\n\nYour October email analytics are ready. Here's how you performed this month compared to September:\n\nEmail Volume:\n- Received: 1,847 emails (+12%)\n- Sent: 523 emails (+8%)\n- Archived: 1,203 emails (+15%)\n- Deleted: 421 emails (-5%)\n- Starred: 87 emails (+22%)\n\nResponse Metrics:\n- Average response time: 3.2 hours (-18% faster!)\n- Response rate: 68% (+5%)\n- Emails left unread: 223 (-31% great improvement!)\n\nMost Active Correspondents:\n1. john.smith@company.com (142 emails)\n2. sarah.jones@client.com (98 emails)\n3. team@projectalpha.com (87 emails)\n4. notifications@github.com (76 emails)\n5. marketing@newsletter.com (64 emails)\n\nPeak Email Times:\n- Busiest day: Thursday\n- Busiest hour: 10:00 AM\n- Quietest day: Sunday\n- Quietest hour: 3:00 AM\n\nTop Email Categories:\n1. Work Projects: 42%\n2. Newsletters: 23%\n3. Social: 15%\n4. Promotions: 12%\n5. Personal: 8%\n\nProductivity Insights:\n\nYou're doing great! Your inbox organization improved significantly this month. You achieved Inbox Zero 8 times in October, compared to just 3 times in September.\n\nYour average email processing time decreased by 2 minutes per email, saving you approximately 5 hours this month. That's like gaining an extra workday!\n\nAreas for Improvement:\n\n1. Newsletter Management\nYou're subscribed to 47 newsletters but only open 12% of them. Consider unsubscribing from inactive subscriptions using our Bulk Unsubscribe tool.\n\n2. Late Evening Emails\nYou sent 34 emails after 10:00 PM. Try scheduling these for the next morning to maintain better work-life balance.\n\n3. Long Email Threads\nYou have 6 email threads with 20+ messages. Consider moving these conversations to video calls or project management tools.\n\nAI Recommendations:\n\nBased on your patterns, MailerX suggests:\n- Creating email filters for GitHub notifications\n- Setting up auto-replies during your focused work blocks (9-11 AM)\n- Using templates for your weekly status updates\n- Enabling priority inbox to surface important messages faster\n\nGoals for November:\n\n1. Reduce unread emails to under 150\n2. Achieve Inbox Zero 12 times\n3. Maintain response time under 3 hours\n4. Unsubscribe from 20 unused newsletters\n\nYour Productivity Score: 8.4/10\n(Up from 7.8 last month - excellent progress!)\n\nView your detailed analytics dashboard at: mailerx.com/analytics\n\nKeep up the great work!\n\n— MailerX Analytics Team",
+    "isRead": true,
+    "date": "Oct 31, 2025"
+  }
+]
