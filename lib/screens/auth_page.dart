@@ -1,11 +1,57 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:flutter/material.dart';
+import 'package:mailerx/email_provider.dart';
 import 'package:mailerx/screens/inbox_page.dart';
 import 'package:mailerx/screens/landing_page.dart';
+import 'package:mailerx/services/auth_service.dart';
+import 'package:provider/provider.dart';
 
-class AuthPage extends StatelessWidget {
+class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
+
+  @override
+  State<AuthPage> createState() => _AuthPageState();
+}
+
+class _AuthPageState extends State<AuthPage> {
+  bool _isSigningIn = false;
+  String? _errorMessage;
+
+  Future<void> _handleGoogleSignIn(BuildContext context) async {
+    final authService = context.read<AuthService>();
+    final emailProvider = context.read<EmailProvider>();
+
+    setState(() {
+      _isSigningIn = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final user = await authService.signInWithGoogle();
+      if (user == null) {
+        throw Exception('Google sign-in cancelled');
+      }
+
+      await emailProvider.fetchEmails(authService);
+
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => InboxPage(
+            username: user.displayName,
+            email: user.email,
+            imgPath: user.photoUrl.isEmpty ? "assets/images/profile.png" : user.photoUrl,
+          ),
+        ),
+      );
+    } catch (e) {
+      setState(() => _errorMessage = 'Sign-in failed: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isSigningIn = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,26 +84,24 @@ class AuthPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 60),
-
-                // Google Sign-In Button
+                if (_errorMessage != null) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      _errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.redAccent),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 GestureDetector(
-                  onTap: () {
-                    //todo signin logic will be added in the future
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const InboxPage(
-                          username: "Souiki Zakarya Ayyoub",
-                          email: "ayoubsouiki@gmail.com",
-                        ),
-                      ),
-                    );
-                  },
+                  onTap: _isSigningIn ? null : () => _handleGoogleSignIn(context),
                   child: Container(
                     width: 260,
                     height: 52,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: _isSigningIn ? Colors.white70 : Colors.white,
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(
@@ -75,14 +119,20 @@ class AuthPage extends StatelessWidget {
                           height: 26,
                         ),
                         const SizedBox(width: 12),
-                        const Text(
-                          "Sign in with Google",
-                          style: TextStyle(
-                            color: Colors.black87,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        _isSigningIn
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Text(
+                                "Sign in with Google",
+                                style: TextStyle(
+                                  color: Colors.black87,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                       ],
                     ),
                   ),
@@ -90,7 +140,6 @@ class AuthPage extends StatelessWidget {
               ],
             ),
           ),
-
           Positioned(
             top: 40,
             left: 16,

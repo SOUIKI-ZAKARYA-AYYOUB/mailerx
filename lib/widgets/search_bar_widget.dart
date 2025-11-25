@@ -16,6 +16,13 @@ class SearchBarWidget extends StatelessWidget {
     this.profileImagePath = "assets/images/profile.png",
   });
 
+  ImageProvider _buildAvatarImage() {
+    if (profileImagePath.startsWith('http')) {
+      return NetworkImage(profileImagePath);
+    }
+    return AssetImage(profileImagePath);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -53,7 +60,7 @@ class SearchBarWidget extends StatelessWidget {
               onTap: onProfileTap,
               child: CircleAvatar(
                 radius: 18,
-                backgroundImage: AssetImage(profileImagePath),
+                backgroundImage: _buildAvatarImage(),
                 backgroundColor: Colors.grey[100],
               ),
             ),

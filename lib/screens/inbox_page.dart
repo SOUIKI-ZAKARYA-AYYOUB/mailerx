@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-
+import 'package:mailerx/email_provider.dart';
+import 'package:mailerx/models/email_model.dart';
 import 'package:mailerx/screens/email_details_page.dart';
 import 'package:mailerx/screens/profile_page.dart';
-
-import 'package:mailerx/utils/json_loader.dart';
-
+import 'package:mailerx/services/auth_service.dart';
 import 'package:mailerx/widgets/header_widget.dart';
 import 'package:mailerx/widgets/filter_buttons.dart';
 import 'package:mailerx/widgets/search_bar_widget.dart';
+import 'package:mailerx/email_tile.dart';
+import 'package:provider/provider.dart';
 
 class InboxPage extends StatefulWidget {
   final String username;
@@ -28,14 +29,15 @@ class _InboxPageState extends State<InboxPage> {
   final TextEditingController _searchController = TextEditingController();
   String searchQuery = "";
 
-  List<Map<String, dynamic>> emails = [];
   String selectedFilter = 'All';
-  bool firstTime = true;
 
   @override
   void initState() {
     super.initState();
-    loadEmails();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = context.read<AuthService>();
+      context.read<EmailProvider>().fetchEmails(auth);
+    });
   }
 
   @override
@@ -44,17 +46,10 @@ class _InboxPageState extends State<InboxPage> {
     super.dispose();
   }
 
-  Future<void> loadEmails() async {
-    final List<dynamic> data = await loadJsonFile(
-      'assets/data/fake_emails_data.json',
-    );
-    setState(() {
-      emails = List<Map<String, dynamic>>.from(data);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
+    final emailProvider = context.watch<EmailProvider>();
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       body: SafeArea(
@@ -90,51 +85,82 @@ class _InboxPageState extends State<InboxPage> {
             const SizedBox(height: 10),
             FilterButtons(
               selectedFilter: selectedFilter,
-              totalEmails: emails.length,
-              unreadCount: emails.where((e) => !(e['isRead'] ?? false)).length,
-              readCount: emails.where((e) => e['isRead'] == true).length,
+              totalEmails: emailProvider.emails.length,
+              unreadCount: emailProvider.emails.where((e) => !e.isRead).length,
+              readCount: emailProvider.emails.where((e) => e.isRead).length,
               onFilterSelected: (filter) {
                 setState(() {
-                  firstTime = false;
                   selectedFilter = filter;
                 });
               },
             ),
             const SizedBox(height: 10),
-            Expanded(child: _buildEmailList()),
+            Expanded(child: _buildEmailList(emailProvider)),
           ],
         ),
       ),
     );
   }
 
-  void _onEmailTap(Map<String, dynamic> email) {
+  Future<void> _onEmailTap(EmailModel email) async {
+    final auth = context.read<AuthService>();
+    final provider = context.read<EmailProvider>();
+    await provider.markAsRead(email.id, auth);
+
+    if (!mounted) return;
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => EmailDetailPage(email: email)),
+      MaterialPageRoute(
+        builder: (context) => EmailDetailPage(
+          email: email,
+        ),
+      ),
     );
   }
 
-  Widget _buildEmailList() {
-    if (emails.isEmpty) {
+  Widget _buildEmailList(EmailProvider emailProvider) {
+    if (emailProvider.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    List<Map<String, dynamic>> filteredEmails;
+    if (emailProvider.error != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              emailProvider.error!,
+              style: const TextStyle(color: Colors.redAccent),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () {
+                final auth = context.read<AuthService>();
+                emailProvider.fetchEmails(auth);
+              },
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    List<EmailModel> filteredEmails;
     if (selectedFilter == "Unread") {
-      filteredEmails = emails
-          .where((email) => !(email['isRead'] ?? false))
+      filteredEmails = emailProvider.emails
+          .where((email) => !email.isRead)
           .toList();
     } else if (selectedFilter == "Read") {
-      filteredEmails = emails
-          .where((email) => email['isRead'] == true)
+      filteredEmails = emailProvider.emails
+          .where((email) => email.isRead)
           .toList();
     } else {
-      filteredEmails = emails;
+      filteredEmails = emailProvider.emails;
     }
 
     if (searchQuery.isNotEmpty) {
       filteredEmails = filteredEmails.where((email) {
-        final sender = (email['sender'] ?? '').toLowerCase();
+        final sender = email.sender.toLowerCase();
         return sender.contains(searchQuery);
       }).toList();
     }
@@ -152,87 +178,9 @@ class _InboxPageState extends State<InboxPage> {
       itemCount: filteredEmails.length,
       itemBuilder: (context, index) {
         final email = filteredEmails[index];
-        final bool isRead = email['isRead'] ?? false;
-
-        return Card(
-          color: Colors.white,
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-          child: ListTile(
-            leading: CircleAvatar(
-              radius: 20,
-              backgroundImage: AssetImage(
-                email['image'] ?? "assets/images/sender.png",
-              ),
-            ),
-            title: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    email['sender'] ?? "Unknown Sender",
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.access_time,
-                      color: Colors.black,
-                      size: 14,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      email['date'] ?? "",
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  email['title'] ?? "No Subject",
-                  style: TextStyle(
-                    fontWeight: FontWeight.w500,
-                    color: isRead ? Colors.grey : Colors.black,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  email['message'] != null
-                      ? email['message'].split('\n').first
-                      : '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, color: Colors.grey),
-                ),
-              ],
-            ),
-            trailing: isRead
-                ? const SizedBox(width: 15)
-                : const Icon(
-                    Icons.circle,
-                    color: Color.fromARGB(255, 30, 42, 54),
-                    size: 12,
-                  ),
-            onTap: () {
-              _onEmailTap(email);
-            },
-          ),
+        return EmailTile(
+          email: email,
+          onTap: () => _onEmailTap(email),
         );
       },
     );

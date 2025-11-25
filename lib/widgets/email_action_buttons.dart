@@ -4,7 +4,7 @@ Widget buildActionButton({
   required BuildContext context,
   required String label,
   required String activeButton,
-  required VoidCallback onPressed,
+  required VoidCallback? onPressed,
 }) {
   final bool isActive = activeButton == label;
 
