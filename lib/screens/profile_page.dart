@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:mailerx/screens/auth_page.dart';
-import 'package:mailerx/screens/subscription_plan_page.dart';
-import 'package:mailerx/widgets/header_widget.dart';
+import 'package:provider/provider.dart';
+import 'auth_page.dart';
+import '../services/auth_service.dart';
+import '../widgets/header_widget.dart';
 
 class ProfilePage extends StatelessWidget {
   final String username;
@@ -15,6 +16,18 @@ class ProfilePage extends StatelessWidget {
     this.imgPath = 'assets/images/profile.png',
   });
 
+  Future<void> _handleLogout(BuildContext context) async {
+    final authService = context.read<AuthService>();
+    await authService.signOut();
+
+    if (context.mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const AuthPage()),
+        (route) => false,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -23,7 +36,6 @@ class ProfilePage extends StatelessWidget {
         child: Column(
           children: [
             buildHeader(context: context, showBackArrow: true),
-
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(24),
@@ -66,9 +78,7 @@ class ProfilePage extends StatelessWidget {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 40),
-
                   // Subscribe card
                   Container(
                     padding: const EdgeInsets.all(24),
@@ -99,15 +109,10 @@ class ProfilePage extends StatelessWidget {
                           width: double.infinity,
                           child: OutlinedButton.icon(
                             onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const SubscriptionPlanPage(),
-                                ),
-                              );
+                              // Navigate to subscription page (to be implemented)
                             },
                             style: OutlinedButton.styleFrom(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 14),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               side: const BorderSide(
                                 color: Color(0xFF3B82F6),
                                 width: 2,
@@ -134,26 +139,17 @@ class ProfilePage extends StatelessWidget {
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 20),
                 ],
               ),
             ),
-
             // Logout button
             Padding(
               padding: const EdgeInsets.all(16),
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(
-                        builder: (_) => const AuthPage(),
-                      ),
-                      (route) => false,
-                    );
-                  },
+                  onPressed: () => _handleLogout(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF1E2A36),
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -161,11 +157,7 @@ class ProfilePage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  icon: const Icon(
-                    Icons.logout,
-                    color: Colors.white,
-                    size: 32,
-                  ),
+                  icon: const Icon(Icons.logout, color: Colors.white, size: 32),
                   label: const Text(
                     'Logout',
                     style: TextStyle(

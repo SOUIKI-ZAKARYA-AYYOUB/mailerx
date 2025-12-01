@@ -1,27 +1,44 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
+import 'inbox_page.dart';
+import 'landing_page.dart';
+import '../services/auth_service.dart';
 
-import 'package:mailerx/screens/inbox_page.dart';
-import 'package:mailerx/screens/landing_page.dart';
-import 'package:mailerx/bloc/auth/auth_cubit.dart';
-import 'package:mailerx/widgets/intro_logo.dart';
-import 'package:mailerx/widgets/intro_title.dart';
-import 'package:mailerx/widgets/google_sign_in_button.dart';
-
-class AuthPage extends StatelessWidget {
+class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => AuthCubit(),
-      child: const _AuthView(),
-    );
-  }
+  State<AuthPage> createState() => _AuthPageState();
 }
 
-class _AuthView extends StatelessWidget {
-  const _AuthView();
+class _AuthPageState extends State<AuthPage> {
+  bool _isLoading = false;
+
+  Future<void> _handleSignIn() async {
+    setState(() => _isLoading = true);
+    try {
+      final authService = context.read<AuthService>();
+      final success = await authService.signInWithGoogle();
+
+      if (success && mounted) {
+        Navigator.of(
+          context,
+        ).pushReplacement(MaterialPageRoute(builder: (_) => const InboxPage()));
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sign in failed. Please try again.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,45 +51,69 @@ class _AuthView extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const IntroLogo(),
+                  const SizedBox(
+                    width: 120,
+                    height: 120,
+                    child: CircleAvatar(
+                      backgroundColor: Color(0xFF4F46E5),
+                      child: Icon(
+                        Icons.mail_rounded,
+                        color: Colors.white,
+                        size: 60,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const Text(
+                    'MailerX',
+                    style: TextStyle(
+                      fontSize: 42,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  const IntroTitle(),
+                  const Text(
+                    'AI-Powered Email Management',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
                   const SizedBox(height: 60),
-
-                  BlocConsumer<AuthCubit, AuthState>(
-                    listenWhen: (prev, curr) =>
-                        prev.status != curr.status,
-                    listener: (context, state) {
-                      if (state.status == AuthStatus.success) {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const InboxPage(
-                              username: 'Souiki Zakarya Ayyoub',
-                              email: 'ayoubsouiki@gmail.com',
+                  _isLoading
+                      ? const SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: CircularProgressIndicator(
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Color(0xFF4F46E5),
                             ),
                           ),
-                        );
-                      }
-                    },
-                    builder: (context, state) {
-                      final isLoading =
-                          state.status == AuthStatus.loading;
-
-                      return GoogleSignInButton(
-                        isLoading: isLoading,
-                        onPressed: () => context
-                            .read<AuthCubit>()
-                            .signInWithGoogle(),
-                      );
-                    },
-                  ),
+                        )
+                      : ElevatedButton.icon(
+                          onPressed: _handleSignIn,
+                          icon: const Icon(Icons.mail),
+                          label: const Text('Sign in with Google'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 16,
+                            ),
+                            backgroundColor: const Color(0xFF4F46E5),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
                 ],
               ),
             ),
-
             Positioned(
-              top: 40,
+              top: 16,
               left: 16,
               child: IconButton(
                 icon: const Icon(
@@ -81,8 +122,7 @@ class _AuthView extends StatelessWidget {
                   size: 28,
                 ),
                 onPressed: () {
-                  Navigator.push(
-                    context,
+                  Navigator.of(context).pushReplacement(
                     MaterialPageRoute(
                       builder: (_) => const LandingPage(index: 3),
                     ),

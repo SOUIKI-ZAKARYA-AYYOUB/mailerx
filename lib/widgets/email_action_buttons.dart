@@ -4,7 +4,7 @@ Widget buildActionButton({
   required BuildContext context,
   required String label,
   required String activeButton,
-  required VoidCallback onPressed,
+  required VoidCallback? onPressed,
 }) {
   final bool isActive = activeButton == label;
 
@@ -64,11 +64,7 @@ Widget buildTranslateButton({
               if (selectedLanguage == lang['name'])
                 const Padding(
                   padding: EdgeInsets.only(left: 8),
-                  child: Icon(
-                    Icons.check,
-                    size: 18,
-                    color: Color(0xFF4BC6FB),
-                  ),
+                  child: Icon(Icons.check, size: 18, color: Color(0xFF4BC6FB)),
                 ),
             ],
           ),
