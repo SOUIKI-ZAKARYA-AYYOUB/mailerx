@@ -1,11 +1,20 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:mailerx/screens/inbox_page.dart';
 import 'package:mailerx/screens/landing_page.dart';
+import 'package:mailerx/services/auth_service.dart';
 
-class AuthPage extends StatelessWidget {
+class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
+
+  @override
+  State<AuthPage> createState() => _AuthPageState();
+}
+
+class _AuthPageState extends State<AuthPage> {
+  bool _isSigningIn = false;
 
   @override
   Widget build(BuildContext context) {
@@ -41,18 +50,7 @@ class AuthPage extends StatelessWidget {
 
                 // Google Sign-In Button
                 GestureDetector(
-                  onTap: () {
-                    //todo signin logic will be added in the future
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const InboxPage(
-                          username: "Souiki Zakarya Ayyoub",
-                          email: "ayoubsouiki@gmail.com",
-                        ),
-                      ),
-                    );
-                  },
+                  onTap: _isSigningIn ? null : _handleGoogleSignIn,
                   child: Container(
                     width: 260,
                     height: 52,
@@ -70,14 +68,23 @@ class AuthPage extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Image.asset(
-                          "assets/images/google_logo.png",
-                          height: 26,
-                        ),
+                        if (_isSigningIn)
+                          const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        else
+                          Image.asset(
+                            "assets/images/google_logo.png",
+                            height: 26,
+                          ),
                         const SizedBox(width: 12),
-                        const Text(
-                          "Sign in with Google",
-                          style: TextStyle(
+                        Text(
+                          _isSigningIn
+                              ? "Signing in..."
+                              : "Sign in with Google",
+                          style: const TextStyle(
                             color: Colors.black87,
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -109,5 +116,53 @@ class AuthPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    setState(() => _isSigningIn = true);
+
+    try {
+      final authService = context.read<AuthService>();
+      final user = await authService.signInWithGoogle();
+
+      if (!mounted) return;
+
+      if (user != null) {
+        // Successfully signed in
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => InboxPage(
+              username: user.displayName.isNotEmpty
+                  ? user.displayName
+                  : user.email,
+              email: user.email,
+              imgPath: user.photoUrl.isNotEmpty
+                  ? user.photoUrl
+                  : "assets/images/profile.png",
+            ),
+          ),
+        );
+      } else {
+        // Sign-in was cancelled or failed
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Sign-in cancelled or failed'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        setState(() => _isSigningIn = false);
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Sign-in error: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      setState(() => _isSigningIn = false);
+    }
   }
 }

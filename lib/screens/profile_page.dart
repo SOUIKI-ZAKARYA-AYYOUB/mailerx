@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:mailerx/screens/auth_page.dart';
-
+import 'package:provider/provider.dart';
+import 'package:mailerx/screens/intro_page.dart';
 import 'package:mailerx/widgets/header_widget.dart';
+import 'package:mailerx/services/auth_service.dart';
 
 class ProfilePage extends StatefulWidget {
   final String username;
@@ -20,6 +21,8 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  bool _isLoggingOut = false;
+
   @override
   void initState() {
     super.initState();
@@ -28,6 +31,32 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void dispose() {
     super.dispose();
+  }
+
+  Future<void> _handleLogout() async {
+    setState(() => _isLoggingOut = true);
+
+    try {
+      final authService = context.read<AuthService>();
+      await authService.signOut();
+
+      if (!mounted) return;
+
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (context) => const IntroPage()),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error logging out: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      setState(() => _isLoggingOut = false);
+    }
   }
 
   @override
@@ -48,8 +77,17 @@ class _ProfilePageState extends State<ProfilePage> {
                     children: [
                       CircleAvatar(
                         radius: 45,
-                        backgroundImage: AssetImage(widget.imgPath),
-                        backgroundColor: Colors.grey[200],
+                        child: Text(
+                          widget.username.isNotEmpty
+                              ? widget.username[0].toUpperCase()
+                              : "?",
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        backgroundColor: Colors.blue,
                       ),
                       const SizedBox(width: 20),
 
@@ -83,6 +121,21 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
 
                   const SizedBox(height: 40),
+
+                  // Profile Info Cards
+                  _buildInfoCard(
+                    icon: Icons.mail_outline,
+                    title: "Email Account",
+                    subtitle: widget.email,
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  _buildInfoCard(
+                    icon: Icons.person_outline,
+                    title: "Account Status",
+                    subtitle: "Active",
+                  ),
                 ],
               ),
             ),
@@ -92,12 +145,7 @@ class _ProfilePageState extends State<ProfilePage> {
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (context) => const AuthPage()),
-                      (route) => false,
-                    );
-                  },
+                  onPressed: _isLoggingOut ? null : _handleLogout,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF1E2A36),
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -105,16 +153,72 @@ class _ProfilePageState extends State<ProfilePage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  icon: const Icon(Icons.logout, color: Colors.white, size: 32),
-                  label: const Text(
-                    "Logout",
-                    style: TextStyle(
+                  icon: _isLoggingOut
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.logout, color: Colors.white, size: 32),
+                  label: Text(
+                    _isLoggingOut ? "Logging out..." : "Logout",
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(icon, size: 32, color: const Color(0xFF1E88E5)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: Colors.black87,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
             ),
           ],
