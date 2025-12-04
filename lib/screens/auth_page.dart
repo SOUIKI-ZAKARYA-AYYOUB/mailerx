@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import 'inbox_page.dart';
 import 'landing_page.dart';
 import '../services/auth_service.dart';
+import '../logic/cubits/user/user_cubit.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -18,9 +20,26 @@ class _AuthPageState extends State<AuthPage> {
     setState(() => _isLoading = true);
     try {
       final authService = context.read<AuthService>();
+      if (!authService.isGoogleSignInSupported) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Google sign-in is not supported on this platform. Please use mobile or web.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+
       final success = await authService.signInWithGoogle();
 
       if (success && mounted) {
+        await context.read<UserCubit>().registerOrUpdateUser(
+              name: authService.displayName ?? 'MailerX User',
+              email: authService.email ?? 'user@mailx.app',
+            );
         Navigator.of(
           context,
         ).pushReplacement(MaterialPageRoute(builder: (_) => const InboxPage()));

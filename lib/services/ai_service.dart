@@ -1,7 +1,12 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import '../logic/cubits/user/user_cubit.dart';
+
 class AIService {
+  AIService({UserCubit? userCubit}) : _userCubit = userCubit;
+
+  final UserCubit? _userCubit;
   static const String _token =
       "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";
   static const String _endpoint = "https://models.github.ai/inference";
@@ -31,32 +36,48 @@ class AIService {
     'Hebrew',
   ];
 
-  Future<String> summarizeEmail(String emailContent) async {
-    try {
-      final truncatedContent = _truncateContent(emailContent, 2000);
+  Future<T> _withUsageGuard<T>(Future<T> Function() action) async {
+    if (_userCubit != null) {
+      final allowed = await _userCubit.consumeAiCredit();
+      if (!allowed) {
+        throw Exception(
+          _userCubit.state.message ??
+              'AI limit reached. Upgrade your plan to continue.',
+        );
+      }
+    }
+    return action();
+  }
 
-      final prompt =
-          '''Please provide a concise summary of the following email. Focus on the main points and key information:
+  Future<String> summarizeEmail(String emailContent) async {
+    return _withUsageGuard(() async {
+      try {
+        final truncatedContent = _truncateContent(emailContent, 2000);
+
+        final prompt =
+            '''Please provide a concise summary of the following email. Focus on the main points and key information:
 
 Email Content:
 $truncatedContent
 
 Provide a clear, bullet-point summary.''';
 
-      final result = await _callAIWithFallback(prompt, 'summary');
-      return result;
-    } catch (e) {
-      print('Error summarizing email: $e');
-      return _generateFallbackSummary(emailContent);
-    }
+        final result = await _callAIWithFallback(prompt, 'summary');
+        return result;
+      } catch (e) {
+        print('Error summarizing email: $e');
+        return _generateFallbackSummary(emailContent);
+      }
+    });
   }
 
   Future<String> translateText(String content, String targetLanguage) async {
-    try {
-      final truncatedContent = _truncateContent(content, 2000);
+    return _withUsageGuard(() async {
+      try {
+        final truncatedContent = _truncateContent(content, 2000);
 
-      final prompt =
-          '''Translate the following text to $targetLanguage. Keep the meaning accurate and maintain proper grammar in $targetLanguage:
+        final prompt =
+            '''Translate the following text to $targetLanguage. Keep the meaning accurate and maintain proper grammar in $targetLanguage:
 
 Text:
 $truncatedContent
@@ -65,50 +86,54 @@ nice now evrything is working perfectly in the app
 now let
 Provide ONLY the $targetLanguage translation, nothing else.''';
 
-      final result = await _callAIWithFallback(prompt, 'translation');
-      return result;
-    } catch (e) {
-      print('Error translating text: $e');
-      return _generateFallbackTranslation(content, targetLanguage);
-    }
+        final result = await _callAIWithFallback(prompt, 'translation');
+        return result;
+      } catch (e) {
+        print('Error translating text: $e');
+        return _generateFallbackTranslation(content, targetLanguage);
+      }
+    });
   }
 
-  Future<String> generateReply(String emailContent, String sender) async {
-    try {
-      final truncatedContent = _truncateContent(emailContent, 2000);
+  Future<String> generateReply(String subject, String emailBody) async {
+    return _withUsageGuard(() async {
+      try {
+        final truncatedContent = _truncateContent(emailBody, 2000);
 
-      // Detect the language of the original email
-      final languageDetectionPrompt =
-          '''Detect the primary language of this email. Reply with ONLY the language name (e.g., "English", "French", "Arabic", "Spanish", etc.):
+        // Detect the language of the original email
+        final languageDetectionPrompt =
+            '''Detect the primary language of this email. Reply with ONLY the language name (e.g., "English", "French", "Arabic", "Spanish", etc.):
 
 $truncatedContent''';
 
-      String detectedLanguage = 'English'; // Default
+        String detectedLanguage = 'English'; // Default
 
-      try {
-        detectedLanguage = await _callGitHubAI(languageDetectionPrompt);
-        detectedLanguage = detectedLanguage.trim();
-        print('🌍 Detected language: $detectedLanguage');
-      } catch (e) {
-        print('⚠️ Language detection failed, using English as default: $e');
-      }
+        try {
+          detectedLanguage = await _callGitHubAI(languageDetectionPrompt);
+          detectedLanguage = detectedLanguage.trim();
+          print('🌍 Detected language: $detectedLanguage');
+        } catch (e) {
+          print('⚠️ Language detection failed, using English as default: $e');
+        }
 
-      final prompt =
-          '''Based on the following email, generate a professional and appropriate reply in $detectedLanguage language:
+        final prompt =
+            '''Based on the following email, generate a professional and appropriate reply in $detectedLanguage language:
 
-Original Email from $sender:
+Subject: $subject
+Email Body:
 $truncatedContent
 
 Important: Write the reply in $detectedLanguage language (the same language as the original email). The reply should be professional, courteous, and address the main points of the email.
 
 Professional Reply in $detectedLanguage:''';
 
-      final result = await _callAIWithFallback(prompt, 'reply');
-      return result;
-    } catch (e) {
-      print('Error generating reply: $e');
-      return _generateFallbackReply(sender);
-    }
+        final result = await _callAIWithFallback(prompt, 'reply');
+        return result;
+      } catch (e) {
+        print('Error generating reply: $e');
+        return _generateFallbackReply(subject);
+      }
+    });
   }
 
   Future<String> _callAIWithFallback(String prompt, String operation) async {

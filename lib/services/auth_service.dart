@@ -1,7 +1,8 @@
 import 'dart:async';
-import '../models/user_model.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+
+import '../models/user_model.dart';
 
 class AuthService with ChangeNotifier {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
@@ -21,12 +22,23 @@ class AuthService with ChangeNotifier {
 
   Stream<UserModel?> get user => _userController.stream;
 
+  bool get isGoogleSignInSupported =>
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
   AuthService() {
     // Initialize and check for existing sign-in
     _initialize();
   }
 
   Future<void> _initialize() async {
+    if (!isGoogleSignInSupported) {
+      _userController.add(null);
+      notifyListeners();
+      return;
+    }
+
     try {
       // Check if user is already signed in
       if (await _googleSignIn.isSignedIn()) {
@@ -53,6 +65,12 @@ class AuthService with ChangeNotifier {
   }
 
   Future<bool> signInWithGoogle() async {
+    if (!isGoogleSignInSupported) {
+      _userController.add(null);
+      notifyListeners();
+      return false;
+    }
+
     try {
       final GoogleSignInAccount? account = await _googleSignIn.signIn();
       if (account != null) {
@@ -78,7 +96,9 @@ class AuthService with ChangeNotifier {
   }
 
   Future<void> signOut() async {
-    await _googleSignIn.signOut();
+    if (isGoogleSignInSupported) {
+      await _googleSignIn.signOut();
+    }
     _user = null;
     _userController.add(null);
     notifyListeners();

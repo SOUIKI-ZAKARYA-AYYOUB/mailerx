@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
-import 'services/email_service.dart';
+
+import 'di/service_locator.dart';
 import 'services/ai_service.dart';
+import 'services/email_service.dart';
 
 class EmailProvider with ChangeNotifier {
+  EmailProvider({AIService? aiService})
+      : _aiService = aiService ?? getIt<AIService>();
+
   List<Map<String, dynamic>> _emails = [];
   bool _isLoading = false;
   String? _error;
+  final AIService _aiService;
 
   List<Map<String, dynamic>> get emails => _emails;
   bool get isLoading => _isLoading;
@@ -66,8 +72,7 @@ class EmailProvider with ChangeNotifier {
     String? apiToken,
   }) async {
     try {
-      final aiService = AIService();
-      return await aiService.summarizeEmail(body);
+      return await _aiService.summarizeEmail(body);
     } catch (error) {
       throw Exception('Failed to summarize email: $error');
     }
@@ -79,8 +84,7 @@ class EmailProvider with ChangeNotifier {
     String? apiToken,
   }) async {
     try {
-      final aiService = AIService();
-      return await aiService.translateText(text, targetLanguage);
+      return await _aiService.translateText(text, targetLanguage);
     } catch (error) {
       throw Exception('Failed to translate email: $error');
     }
@@ -92,8 +96,7 @@ class EmailProvider with ChangeNotifier {
     String? apiToken,
   }) async {
     try {
-      final aiService = AIService();
-      return await aiService.generateReply(subject, emailBody);
+      return await _aiService.generateReply(subject, emailBody);
     } catch (error) {
       throw Exception('Failed to generate reply: $error');
     }

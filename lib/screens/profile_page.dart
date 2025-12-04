@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import 'auth_page.dart';
 import '../services/auth_service.dart';
+import '../logic/cubits/user/user_cubit.dart';
+import '../presentation/widgets/user_usage_card.dart';
 import '../widgets/header_widget.dart';
 
 class ProfilePage extends StatelessWidget {
@@ -79,6 +82,8 @@ class ProfilePage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 40),
+                  const UserUsageCard(),
+                  const SizedBox(height: 20),
                   // Subscribe card
                   Container(
                     padding: const EdgeInsets.all(24),
@@ -108,8 +113,20 @@ class ProfilePage extends StatelessWidget {
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
-                            onPressed: () {
-                              // Navigate to subscription page (to be implemented)
+                            onPressed: () async {
+                              await context.read<UserCubit>().upgradePlan(
+                                    plan: 'pro',
+                                    aiLimit: 100,
+                                  );
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Plan upgraded to Pro with 100 AI calls/month.',
+                                    ),
+                                  ),
+                                );
+                              }
                             },
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 14),
