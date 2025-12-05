@@ -1,18 +1,16 @@
 import 'dart:async';
-import '../models/user_model.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import '../config/oauth_config.dart';
+import '../models/user_model.dart';
 
 class AuthService with ChangeNotifier {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: [
-      'email',
-      'https://www.googleapis.com/auth/gmail.readonly',
-      'https://www.googleapis.com/auth/gmail.modify',
-      'https://www.googleapis.com/auth/gmail.send',
-    ],
-    clientId:
-        '616740879131-t3puhogsn2nvlvsutpvelaqqdqdn1bop.apps.googleusercontent.com',
+    scopes: googleScopes,
+    // Web uses the direct clientId, native platforms use serverClientId to satisfy Play Services.
+    clientId: kIsWeb ? googleClientId : null,
+    serverClientId: kIsWeb ? null : googleClientId,
+    forceCodeForRefreshToken: !kIsWeb,
   );
 
   UserModel? _user;

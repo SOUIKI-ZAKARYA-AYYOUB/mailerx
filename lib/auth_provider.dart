@@ -1,16 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'config/oauth_config.dart';
 import 'models/user_model.dart';
 
 class AuthProvider with ChangeNotifier {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: <String>[
-      'email',
-      'https://www.googleapis.com/auth/gmail.readonly',
-      'https://www.googleapis.com/auth/gmail.modify',
-    ],
-    clientId:
-        '616740879131-t3puhogsn2nvlvsutpvelaqqdqdn1bop.apps.googleusercontent.com',
+    scopes: googleReadModifyScopes,
+    clientId: kIsWeb ? googleClientId : null,
+    serverClientId: kIsWeb ? null : googleClientId,
+    forceCodeForRefreshToken: !kIsWeb,
   );
 
   GoogleSignInAccount? _currentUser;
