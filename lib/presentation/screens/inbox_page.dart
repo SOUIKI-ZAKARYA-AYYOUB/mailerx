@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'email_details_page.dart';
 import 'profile_page.dart';
-import '../email_provider.dart';
-import '../services/auth_service.dart';
-import '../models/email_model.dart';
-import '../widgets/header_widget.dart';
-import '../widgets/filter_buttons.dart';
-import '../widgets/search_bar_widget.dart';
+import '../../email_provider.dart';
+import '../../services/auth_service.dart';
+import '../../models/email_model.dart';
+import '../widgets/header/header_widget.dart';
+import '../widgets/inbox/filter_buttons.dart';
+import '../widgets/inbox/search_bar_widget.dart';
 
 class InboxPage extends StatefulWidget {
   const InboxPage({super.key});
@@ -19,10 +19,11 @@ class InboxPage extends StatefulWidget {
 class _InboxPageState extends State<InboxPage> {
   final TextEditingController _searchController = TextEditingController();
   late EmailProvider _emailProvider;
-
+  late String selectedFilter;
   @override
   void initState() {
     super.initState();
+    selectedFilter = 'All';
     _emailProvider = context.read<EmailProvider>();
     final authService = context.read<AuthService>();
     _emailProvider.fetchEmails(
@@ -68,7 +69,6 @@ class _InboxPageState extends State<InboxPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFB),
       body: SafeArea(
         child: Consumer<EmailProvider>(
           builder: (context, emailProvider, _) {
@@ -89,16 +89,18 @@ class _InboxPageState extends State<InboxPage> {
                 ),
                 const SizedBox(height: 10),
                 FilterButtons(
-                  selectedFilter: 'All',
+                  selectedFilter: selectedFilter,
                   totalEmails: emailProvider.emails.length,
                   unreadCount: emailProvider.emails
-                      .where((e) => !(e['unread'] == false))
+                      .where((e) => e['unread'] == true)
                       .length,
                   readCount: emailProvider.emails
                       .where((e) => e['unread'] == false)
                       .length,
                   onFilterSelected: (filter) {
-                    setState(() {});
+                    setState(() {
+                      selectedFilter = filter;
+                    });
                   },
                 ),
                 const SizedBox(height: 10),
@@ -214,14 +216,25 @@ class _InboxPageState extends State<InboxPage> {
   }
 
   List<Map<String, dynamic>> _filterEmails(List<Map<String, dynamic>> emails) {
-    if (_searchController.text.isEmpty) {
-      return emails;
+    Iterable<Map<String, dynamic>> result = emails;
+
+    // filter by selectedFilter
+    if (selectedFilter == 'Unread') {
+      result = result.where((e) => e['unread'] == true);
+    } else if (selectedFilter == 'Read') {
+      result = result.where((e) => e['unread'] == false);
     }
-    return emails.where((email) {
-      final query = _searchController.text.toLowerCase();
-      return (email['from'] ?? '').toLowerCase().contains(query) ||
-          (email['subject'] ?? '').toLowerCase().contains(query) ||
-          (email['snippet'] ?? '').toLowerCase().contains(query);
-    }).toList();
+
+    // filter by search query
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isNotEmpty) {
+      result = result.where((email) {
+        return (email['from'] ?? '').toString().toLowerCase().contains(query) ||
+            (email['subject'] ?? '').toString().toLowerCase().contains(query) ||
+            (email['snippet'] ?? '').toString().toLowerCase().contains(query);
+      });
+    }
+
+    return result.toList();
   }
 }

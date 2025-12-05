@@ -18,10 +18,30 @@ class FilterButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filters = {
-      "All ($totalEmails)": "All",
-      "Unread ($unreadCount)": "Unread",
-      "Read ($readCount)": "Read",
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    const lightSelectedBg = Color.fromARGB(255, 34, 139, 244);
+    const darkSelectedBg = Color(0xFFFBBF24);
+
+    final selectedBg = isDark ? darkSelectedBg : lightSelectedBg;
+    final selectedTextColor = isDark ? Colors.black : Colors.white;
+
+    // **Improved visibility for unselected buttons in light mode**
+    final unselectedBg = isDark
+        ? Colors.transparent
+        : const Color(0xFFE8F1FF);
+
+    final unselectedTextColor =
+        isDark ? Colors.white : Colors.black.withOpacity(0.85);
+
+    final borderColorUnselected = isDark
+        ? Colors.grey.shade600
+        : Colors.blue.withOpacity(0.25);
+
+    final filters = <String, String>{
+      'All ($totalEmails)': 'All',
+      'Unread ($unreadCount)': 'Unread',
+      'Read ($readCount)': 'Read',
     };
 
     return Padding(
@@ -38,28 +58,31 @@ class FilterButtons extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeInOut,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFF1E2A36) : Colors.white,
-                border: Border.all(color: Colors.grey.shade300),
+                color: isSelected ? selectedBg : unselectedBg,
+                border: Border.all(
+                  color: isSelected ? selectedBg : borderColorUnselected,
+                  width: 1.3,
+                ),
                 borderRadius: BorderRadius.circular(15),
                 boxShadow: isSelected
                     ? [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.15),
+                          color: Colors.black.withOpacity(0.2),
                           blurRadius: 4,
                           offset: const Offset(0, 2),
-                        )
+                        ),
                       ]
                     : [],
               ),
               child: Text(
                 label,
                 style: TextStyle(
-                  color: isSelected ? Colors.white : Colors.black87,
+                  color: isSelected ? selectedTextColor : unselectedTextColor,
                   fontWeight:
                       isSelected ? FontWeight.bold : FontWeight.w500,
+                  fontSize: 13.5,
                 ),
               ),
             ),

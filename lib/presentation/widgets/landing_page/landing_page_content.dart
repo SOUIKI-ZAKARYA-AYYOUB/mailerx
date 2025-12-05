@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mailerx/bloc/landing/landing_cubit.dart';
+import 'package:mailerx/logic/cubits/landing/landing_cubit.dart';
 
 class LandingPageContent extends StatelessWidget {
   final LandingPageData page;

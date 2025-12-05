@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'inbox_page.dart';
 import 'landing_page.dart';
-import '../services/auth_service.dart';
+import '../../services/auth_service.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});

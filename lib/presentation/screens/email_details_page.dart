@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:mailerx/email_provider.dart';
 import 'package:mailerx/models/email_model.dart';
 import 'package:mailerx/services/auth_service.dart';
-import 'package:mailerx/widgets/email_action_buttons.dart';
-import 'package:mailerx/widgets/header_widget.dart';
+import 'package:mailerx/presentation/widgets/email/email_action_buttons.dart';
+import 'package:mailerx/presentation/widgets/header/header_widget.dart';
 import 'package:provider/provider.dart';
 
 class EmailDetailPage extends StatefulWidget {
@@ -187,7 +187,6 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
       body: SafeArea(
         child: Column(
           children: [
@@ -219,15 +218,33 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
   }
 
   Widget _buildAIActionsSection() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    const darkPanel = Color(0xFF111827); // near-dark background
+    const lightPanel = Colors.white;
+    const goldColor = Color(0xFFFBBF24);
+
+    final panelBg = isDark ? darkPanel : lightPanel;
+
+    final titleColor = isDark ? Colors.white : const Color(0xFF1E2A36);
+    final subtitleColor = isDark ? Colors.white70 : Colors.black87;
+    final iconBg = isDark
+        ? Colors.white.withOpacity(0.08)
+        : const Color(0xFF1E2A36).withOpacity(0.08);
+    final iconColor = isDark ? goldColor : const Color(0xFF1E2A36);
+
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: panelBg,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: isDark
+                ? Colors.black.withOpacity(0.35)
+                : Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -241,40 +258,35 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E2A36).withValues(alpha: 0.1),
+                  color: iconBg,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
-                  Icons.auto_awesome,
-                  color: Color(0xFF1E2A36),
-                  size: 20,
-                ),
+                child: Icon(Icons.auto_awesome, color: iconColor, size: 20),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Text(
                   "AI Assistant",
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E2A36),
+                    color: titleColor,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          const Text(
+          const SizedBox(height: 12),
+          Text(
             "What do you want AI to do?",
             style: TextStyle(
               fontSize: 14,
-              color: Colors.black87,
+              color: subtitleColor,
               fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 16),
 
-          // Action Buttons
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -337,6 +349,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                       ),
               ),
               buildTranslateButton(
+                context: context,
                 languages: languages,
                 selectedLanguage: selectedLanguage,
                 onLanguageSelected: (lang) {
@@ -346,244 +359,289 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
             ],
           ),
 
-          // AI Results Display
           if (_isRunningAction ||
               _aiResult != null ||
               _summaryText != null ||
               _translatedSummary != null) ...[
             const SizedBox(height: 16),
-            const Divider(height: 1, color: Color(0xFFE5E7EB)),
-            const SizedBox(height: 16),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF2F6FA),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: const Color(0xFF1E2A36).withValues(alpha: 0.1),
-                  width: 1,
-                ),
-              ),
-              child: _isRunningAction
-                  ? const Column(
-                      children: [
-                        CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation(Color(0xFF1E2A36)),
-                        ),
-                        SizedBox(height: 12),
-                        Text(
-                          'Processing...',
-                          style: TextStyle(color: Colors.black54, fontSize: 14),
-                        ),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_aiResult != null) ...[
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.check_circle,
-                                color: Colors.green,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                activeButton,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1E2A36),
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          SelectableText(
-                            _aiResult!,
-                            style: const TextStyle(
-                              color: Colors.black87,
-                              fontSize: 14,
-                              height: 1.6,
-                            ),
-                          ),
-                        ],
-                        if (_summaryText != null && _aiResult == null) ...[
-                          const Row(
-                            children: [
-                              Icon(
-                                Icons.summarize,
-                                color: Color(0xFF1E2A36),
-                                size: 18,
-                              ),
-                              SizedBox(width: 8),
-                              Text(
-                                'Summary',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1E2A36),
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          SelectableText(
-                            _summaryText!,
-                            style: const TextStyle(
-                              color: Colors.black87,
-                              fontSize: 14,
-                              height: 1.6,
-                            ),
-                          ),
-                        ],
-                        if (_translatedSummary != null) ...[
-                          const SizedBox(height: 16),
-                          const Divider(height: 1, color: Color(0xFFE5E7EB)),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.translate,
-                                color: Color(0xFF1E2A36),
-                                size: 18,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Translated Summary ($selectedLanguage)',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1E2A36),
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          SelectableText(
-                            _translatedSummary!,
-                            style: const TextStyle(
-                              color: Colors.black87,
-                              fontSize: 14,
-                              height: 1.6,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+            Divider(
+              height: 1,
+              color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
             ),
+            const SizedBox(height: 16),
+            _buildAIResultBox(isDark),
           ],
 
-          // Reply Editor
           if (_replyController.text.isNotEmpty) ...[
             const SizedBox(height: 16),
-            const Divider(height: 1, color: Color(0xFFE5E7EB)),
+            Divider(
+              height: 1,
+              color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
+            ),
             const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: const Color(0xFF1E2A36), width: 1.5),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
+            _buildReplyEditor(isDark),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAIResultBox(bool isDark) {
+    const goldColor = Color(0xFFFBBF24);
+
+    final bgColor = isDark
+        ? const Color(0xFF020617)
+        : const Color(0xFFF2F6FA);
+
+    final borderColor = isDark
+        ? Colors.white.withOpacity(0.12)
+        : const Color(0xFF1E2A36).withOpacity(0.1);
+
+    final mainTextColor = isDark ? Colors.white : Colors.black87;
+    final labelColor = isDark ? Colors.white : const Color(0xFF1E2A36);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor, width: 1),
+      ),
+      child: _isRunningAction
+          ? Column(
+              children: [
+                CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation(
+                    isDark ? goldColor : const Color(0xFF1E2A36),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Processing...',
+                  style: TextStyle(
+                    color: mainTextColor.withOpacity(0.7),
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_aiResult != null) ...[
+                  Row(
                     children: [
-                      Icon(Icons.edit, color: Color(0xFF1E2A36), size: 18),
-                      SizedBox(width: 8),
+                      const Icon(
+                        Icons.check_circle,
+                        color: Colors.green,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
                       Text(
-                        'Edit Your Reply',
+                        activeButton,
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1E2A36),
-                          fontSize: 16,
+                          color: labelColor,
+                          fontSize: 14,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _replyController,
-                    maxLines: 8,
-                    style: const TextStyle(fontSize: 14, height: 1.6),
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                  SelectableText(
+                    _aiResult!,
+                    style: TextStyle(
+                      color: mainTextColor,
+                      fontSize: 14,
+                      height: 1.6,
+                    ),
+                  ),
+                ],
+                if (_summaryText != null && _aiResult == null) ...[
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.summarize,
+                        color: isDark ? goldColor : const Color(0xFF1E2A36),
+                        size: 18,
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: Color(0xFF1E2A36),
-                          width: 2,
+                      const SizedBox(width: 8),
+                      Text(
+                        'Summary',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: labelColor,
+                          fontSize: 14,
                         ),
                       ),
-                      hintText: 'Adjust your reply before sending...',
-                      hintStyle: const TextStyle(color: Colors.black38),
-                      contentPadding: const EdgeInsets.all(12),
-                      filled: true,
-                      fillColor: const Color(0xFFFAFBFC),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SelectableText(
+                    _summaryText!,
+                    style: TextStyle(
+                      color: mainTextColor,
+                      fontSize: 14,
+                      height: 1.6,
                     ),
+                  ),
+                ],
+                if (_translatedSummary != null) ...[
+                  const SizedBox(height: 16),
+                  Divider(
+                    height: 1,
+                    color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
                   ),
                   const SizedBox(height: 12),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      TextButton(
-                        onPressed: _isSending
-                            ? null
-                            : () {
-                                setState(() {
-                                  _replyController.clear();
-                                });
-                              },
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(color: Colors.black54),
-                        ),
+                      Icon(
+                        Icons.translate,
+                        color: isDark ? goldColor : const Color(0xFF1E2A36),
+                        size: 18,
                       ),
                       const SizedBox(width: 8),
-                      ElevatedButton.icon(
-                        onPressed: _isSending ? null : _sendReply,
-                        icon: _isSending
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.send, size: 18),
-                        label: Text(_isSending ? 'Sending...' : 'Send Reply'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1E2A36),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
+                      Text(
+                        'Translated Summary ($selectedLanguage)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: labelColor,
+                          fontSize: 14,
                         ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  SelectableText(
+                    _translatedSummary!,
+                    style: TextStyle(
+                      color: mainTextColor,
+                      fontSize: 14,
+                      height: 1.6,
+                    ),
+                  ),
                 ],
-              ),
+              ],
             ),
-          ],
+    );
+  }
+
+  Widget _buildReplyEditor(bool isDark) {
+    const goldColor = Color(0xFFFBBF24);
+
+    final bgColor = isDark ? const Color(0xFF020617) : Colors.white;
+    final borderColor = isDark
+        ? Colors.white.withOpacity(0.18)
+        : const Color(0xFF1E2A36);
+    final labelColor = isDark ? Colors.white : const Color(0xFF1E2A36);
+    final textColor = isDark ? Colors.white : Colors.black87;
+    final hintColor = isDark ? Colors.white.withOpacity(0.5) : Colors.black38;
+    final fillColor = isDark
+        ? const Color(0xFF020617)
+        : const Color(0xFFFAFBFC);
+
+    final cancelColor = isDark ? Colors.white70 : Colors.black54;
+
+    final sendBg = isDark ? goldColor : const Color(0xFF1E2A36);
+    final sendFg = isDark ? Colors.black : Colors.white;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: bgColor,
+        border: Border.all(color: borderColor, width: 1.5),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.edit, color: labelColor, size: 18),
+              const SizedBox(width: 8),
+              Text(
+                'Edit Your Reply',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: labelColor,
+                  fontSize: 16,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _replyController,
+            maxLines: 8,
+            style: TextStyle(fontSize: 14, height: 1.6, color: textColor),
+            decoration: InputDecoration(
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: borderColor.withOpacity(0.5)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: borderColor.withOpacity(0.5)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(
+                  color: isDark ? goldColor : const Color(0xFF1E2A36),
+                  width: 2,
+                ),
+              ),
+              hintText: 'Adjust your reply before sending...',
+              hintStyle: TextStyle(color: hintColor),
+              contentPadding: const EdgeInsets.all(12),
+              filled: true,
+              fillColor: fillColor,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: _isSending
+                    ? null
+                    : () {
+                        setState(() {
+                          _replyController.clear();
+                        });
+                      },
+                child: Text('Cancel', style: TextStyle(color: cancelColor)),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: _isSending ? null : _sendReply,
+                icon: _isSending
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.send, size: 18),
+                label: Text(_isSending ? 'Sending...' : 'Send Reply'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: sendBg,
+                  foregroundColor: sendFg,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -597,7 +655,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
+            color: Colors.black.withOpacity(0.1),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -663,7 +721,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
+                        color: Colors.white.withOpacity(0.15),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -734,7 +792,6 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
             ),
           ),
 
-          // Email Body
           Container(
             constraints: const BoxConstraints(minHeight: 200, maxHeight: 500),
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),

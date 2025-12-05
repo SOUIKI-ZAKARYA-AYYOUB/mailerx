@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+import 'package:mailerx/logic/cubits/email_detail/email_detail_cubit.dart';
+import 'package:mailerx/presentation/widgets/email/email_action_buttons.dart';
+
+class EmailAiActionsRow extends StatelessWidget {
+  final EmailDetailState state;
+  final ValueChanged<EmailAction> onActionSelected;
+  final ValueChanged<String> onLanguageSelected;
+
+  const EmailAiActionsRow({
+    super.key,
+    required this.state,
+    required this.onActionSelected,
+    required this.onLanguageSelected,
+  });
+
+  static const _languages = [
+    {"name": "English", "code": "en"},
+    {"name": "Spanish", "code": "es"},
+    {"name": "French", "code": "fr"},
+    {"name": "German", "code": "de"},
+    {"name": "Arabic", "code": "ar"},
+    {"name": "Chinese", "code": "zh"},
+    {"name": "Japanese", "code": "ja"},
+    {"name": "Portuguese", "code": "pt"},
+    {"name": "Russian", "code": "ru"},
+    {"name": "Italian", "code": "it"},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    const darkPanel = Color(0xFF111827);
+    const lightPanel = Color(0xFFF3F4F6);
+
+    String activeLabel;
+    switch (state.activeAction) {
+      case EmailAction.summarize:
+        activeLabel = 'Summarize';
+        break;
+      case EmailAction.reply:
+        activeLabel = 'Reply';
+        break;
+      case EmailAction.none:
+        activeLabel = '';
+        break;
+    }
+
+    final panelBg = isDark ? darkPanel : lightPanel;
+    final titleColor = isDark ? Colors.white : const Color(0xFF111827);
+    final subtitleColor =
+        isDark ? Colors.white70 : const Color(0xFF4B5563); 
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: BoxDecoration(
+        color: panelBg,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Email AI assistant',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: titleColor,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'What do you want AI to do?',
+            style: TextStyle(
+              fontSize: 14,
+              color: subtitleColor,
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              buildActionButton(
+                context: context,
+                label: 'Summarize',
+                activeButton: activeLabel,
+                onPressed: () => onActionSelected(EmailAction.summarize),
+              ),
+              buildActionButton(
+                context: context,
+                label: 'Reply',
+                activeButton: activeLabel,
+                onPressed: () => onActionSelected(EmailAction.reply),
+              ),
+
+              Container(
+                width: 1.3,
+                height: 34,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                color: isDark ? Colors.white24 : const Color(0xFF9CA3AF),
+              ),
+
+              buildTranslateButton(
+                context: context,
+                languages: _languages,
+                selectedLanguage: state.selectedLanguage,
+                onLanguageSelected: onLanguageSelected,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

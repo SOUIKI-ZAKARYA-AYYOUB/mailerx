@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:mailerx/bloc/subscription/subscription_cubit.dart';
-import 'package:mailerx/widgets/header_widget.dart';
-import 'package:mailerx/widgets/subscription_plan_card.dart';
+import 'package:mailerx/logic/cubits/subscription/subscription_cubit.dart';
+import 'package:mailerx/presentation/widgets/header/header_widget.dart';
+import 'package:mailerx/presentation/widgets/profile/subscription_plan_card.dart';
 
 class SubscriptionPlanPage extends StatelessWidget {
   const SubscriptionPlanPage({super.key});
@@ -52,8 +52,11 @@ class _SubscriptionView extends StatelessWidget {
       },
     ];
 
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    const goldColor = Color(0xFFFBBF24);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFB),
       body: SafeArea(
         child: Column(
           children: [
@@ -64,22 +67,21 @@ class _SubscriptionView extends StatelessWidget {
                   return ListView(
                     padding: const EdgeInsets.all(24),
                     children: [
-                      const Text(
+                      Text(
                         'Subscription plan',
                         style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1E2A36),
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF1E2A36),
                         ),
                       ),
                       const SizedBox(height: 24),
-
-                      // plans
                       ...plans.map((plan) {
                         final name = plan['name'] as String;
                         final price = plan['price'] as String;
-                        final features =
-                            (plan['features'] as List<String>);
+                        final features = (plan['features'] as List<String>);
 
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 16),
@@ -94,10 +96,7 @@ class _SubscriptionView extends StatelessWidget {
                           ),
                         );
                       }),
-
                       const SizedBox(height: 24),
-
-                      // upgrade button
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -105,24 +104,27 @@ class _SubscriptionView extends StatelessWidget {
                             final plan = state.selectedPlan;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content:
-                                    Text('Upgrading to $plan plan'),
-                                backgroundColor: const Color(0xFF1E2A36),
+                                content: Text("Upgrading to $plan plan"),
+                                backgroundColor: const Color(
+                                  0xFF22C55E,
+                                ), // green
+                                behavior: SnackBarBehavior.floating,
                               ),
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1E2A36),
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 16),
+                            backgroundColor: isDark
+                                ? goldColor
+                                : const Color(0xFF1E2A36),
+                            padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Upgrade your plan',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: isDark ? Colors.black : Colors.white,
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
                             ),

@@ -12,11 +12,20 @@ class InboxEmailList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     if (emails.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'No emails found',
-          style: TextStyle(color: Colors.grey, fontSize: 16),
+          style: TextStyle(
+            color: isDark
+                ? Colors.white.withOpacity(0.6)
+                : Colors.grey.shade600,
+            fontSize: 16,
+          ),
         ),
       );
     }
@@ -25,20 +34,43 @@ class InboxEmailList extends StatelessWidget {
       itemCount: emails.length,
       itemBuilder: (context, index) {
         final email = emails[index];
-        final bool isRead = email['isRead'] ?? false;
+
+        final bool isRead = email['isRead'] == true;
+
+        final cardColor = isDark
+            ? colorScheme.surface
+            : const Color.fromARGB(255, 192, 192, 192);
+
+        final borderColor = isDark
+            ? Colors.white.withOpacity(0.05)
+            : Colors.black.withOpacity(0.04);
+
+        final titleColor = colorScheme.onSurface;
+        final metaTextColor = colorScheme.onSurface.withOpacity(0.7);
+        final snippetColor = colorScheme.onSurface.withOpacity(0.6);
 
         return Card(
-          color: Colors.white,
+          color: cardColor,
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
+            side: BorderSide(color: borderColor),
           ),
+          elevation: isDark ? 0 : 2,
+          shadowColor:
+              isDark ? Colors.black.withOpacity(0.4) : Colors.black12,
           child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
             leading: CircleAvatar(
               radius: 20,
               backgroundImage: AssetImage(
                 email['image'] ?? 'assets/images/sender.png',
               ),
+              backgroundColor:
+                  isDark ? Colors.white10 : Colors.grey.shade200,
             ),
             title: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -46,26 +78,26 @@ class InboxEmailList extends StatelessWidget {
                 Flexible(
                   child: Text(
                     email['sender'] ?? 'Unknown Sender',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: Colors.black87,
+                      color: titleColor,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.access_time,
-                      color: Colors.black,
+                      color: metaTextColor,
                       size: 14,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       email['date'] ?? '',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Colors.black54,
+                        color: metaTextColor,
                       ),
                     ),
                   ],
@@ -75,11 +107,13 @@ class InboxEmailList extends StatelessWidget {
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const SizedBox(height: 2),
                 Text(
                   email['title'] ?? 'No Subject',
                   style: TextStyle(
-                    fontWeight: FontWeight.w500,
-                    color: isRead ? Colors.grey : Colors.black,
+                    fontWeight:
+                        isRead ? FontWeight.w500 : FontWeight.w600,
+                    color: isRead ? snippetColor : titleColor,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -87,20 +121,23 @@ class InboxEmailList extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   email['message'] != null
-                      ? email['message'].split('\n').first
+                      ? email['message'].toString().split('\n').first
                       : '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, color: Colors.grey),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: snippetColor,
+                  ),
                 ),
               ],
             ),
             trailing: isRead
                 ? const SizedBox(width: 15)
-                : const Icon(
+                : Icon(
                     Icons.circle,
-                    color: Color.fromARGB(255, 30, 42, 54),
-                    size: 12,
+                    color: colorScheme.primary,
+                    size: 10,
                   ),
             onTap: () => onEmailTap(email),
           ),

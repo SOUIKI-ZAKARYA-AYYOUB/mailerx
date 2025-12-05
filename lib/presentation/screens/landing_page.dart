@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:mailerx/screens/auth_page.dart';
-import 'package:mailerx/bloc/landing/landing_cubit.dart';
-import 'package:mailerx/widgets/landing_page_content.dart';
-import 'package:mailerx/widgets/landing_dots.dart';
-import 'package:mailerx/widgets/landing_next_button.dart';
+import 'package:mailerx/presentation/screens/auth_page.dart';
+import 'package:mailerx/logic/cubits/landing/landing_cubit.dart';
+import 'package:mailerx/presentation/widgets/landing_page/landing_page_content.dart';
+import 'package:mailerx/presentation/widgets/landing_page/landing_dots.dart';
+import 'package:mailerx/presentation/widgets/landing_page/landing_next_button.dart';
 
 class LandingPage extends StatelessWidget {
   final int index;

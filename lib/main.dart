@@ -1,13 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'screens/intro_page.dart';
-import 'utils/app_theme.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'presentation/screens/intro_page.dart';
+import 'presentation/themes/app_theme.dart';
 import 'services/auth_service.dart';
 import 'email_provider.dart';
-import 'services/email_service.dart';
+import 'logic/cubits/theme/theme_cubit.dart';
 
 void main() {
-  runApp(const MailerXApp());
+  runApp(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => ThemeCubit()),
+      ],
+      child: const MailerXApp(),
+    ),
+  );
 }
 
 class MailerXApp extends StatelessWidget {
@@ -20,11 +29,17 @@ class MailerXApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthService()),
         ChangeNotifierProvider(create: (_) => EmailProvider()),
       ],
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'MailerX',
-        theme: AppTheme.light,
-        home: const IntroPage(),
+      child: BlocBuilder<ThemeCubit, ThemeMode>(
+        builder: (context, themeMode) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'MailerX',
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark, 
+            themeMode: themeMode,
+            home: const IntroPage(),
+          );
+        },
       ),
     );
   }

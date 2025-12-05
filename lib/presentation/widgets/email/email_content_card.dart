@@ -22,7 +22,6 @@ class EmailContentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Sender + language
           Row(
             children: [
               CircleAvatar(
@@ -77,7 +76,6 @@ class EmailContentCard extends StatelessWidget {
           const Divider(color: Colors.white24, height: 1),
           const SizedBox(height: 16),
 
-          // Subject
           Text(
             'Subject : ${email['title'] ?? 'Mozi minute: How to Setup pofitshares'}',
             style: const TextStyle(
@@ -91,7 +89,6 @@ class EmailContentCard extends StatelessWidget {
           const Divider(color: Colors.white24, height: 1),
           const SizedBox(height: 16),
 
-          // Message
           Expanded(
             child: SingleChildScrollView(
               child: Text(
