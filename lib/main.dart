@@ -1,22 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import 'presentation/screens/intro_page.dart';
-import 'presentation/themes/app_theme.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:mailerx/presentation/screens/intro_page.dart';
+import 'package:mailerx/presentation/themes/app_theme.dart';
+import 'package:provider/provider.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'services/auth_service.dart';
 import 'email_provider.dart';
 import 'logic/cubits/theme/theme_cubit.dart';
+import 'locale/locale_provider.dart';
+import 'l10n/app_localizations.dart';
 
-void main() {
-  runApp(
-    MultiBlocProvider(
-      providers: [
-        BlocProvider(create: (_) => ThemeCubit()),
-      ],
-      child: const MailerXApp(),
-    ),
-  );
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  runApp(const MailerXApp());
 }
 
 class MailerXApp extends StatelessWidget {
@@ -28,18 +26,43 @@ class MailerXApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthService()),
         ChangeNotifierProvider(create: (_) => EmailProvider()),
+        ChangeNotifierProvider(create: (_) => LocaleProvider()),
       ],
-      child: BlocBuilder<ThemeCubit, ThemeMode>(
-        builder: (context, themeMode) {
-          return MaterialApp(
-            debugShowCheckedModeBanner: false,
-            title: 'MailerX',
-            theme: AppTheme.light,
-            darkTheme: AppTheme.dark, 
-            themeMode: themeMode,
-            home: const IntroPage(),
-          );
-        },
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => ThemeCubit()),
+        ],
+        child: Builder(
+          builder: (context) {
+            final locale = context.watch<LocaleProvider>().locale;
+            final themeMode = context.watch<ThemeCubit>().state;
+
+            return MaterialApp(
+              debugShowCheckedModeBanner: false,
+              title: 'MailerX',
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: themeMode,
+              locale: locale,
+              localeResolutionCallback: (deviceLocale, supportedLocales) {
+                if (locale.languageCode.isNotEmpty) return locale;
+                if (deviceLocale == null) return supportedLocales.first;
+                return supportedLocales.firstWhere(
+                  (loc) => loc.languageCode == deviceLocale.languageCode,
+                  orElse: () => supportedLocales.first,
+                );
+              },
+              supportedLocales: LocaleProvider.supportedLocales,
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+                AppLocalizations.delegate,
+              ],
+              home: const IntroPage(),
+            );
+          },
+        ),
       ),
     );
   }

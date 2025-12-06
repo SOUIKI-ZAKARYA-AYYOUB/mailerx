@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/app_localizations.dart';
 
 class ToolsSummaryCard extends StatelessWidget {
   final int translationGenerations;
@@ -14,6 +15,7 @@ class ToolsSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -38,7 +40,7 @@ class ToolsSummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Available tools summary',
+            l10n.toolsSummary,
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -47,11 +49,11 @@ class ToolsSummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _buildGenerationRow(numberColor, textColor, translationGenerations,
-              'translation generations'),
+              l10n.translationGenerations),
           _buildGenerationRow(
-              numberColor, textColor, replyGenerations, 'reply generations'),
+              numberColor, textColor, replyGenerations, l10n.replyGenerations),
           _buildGenerationRow(numberColor, textColor, summaryGenerations,
-              'summary generations'),
+              l10n.summaryGenerations),
         ],
       ),
     );

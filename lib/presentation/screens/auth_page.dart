@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'inbox_page.dart';
 import 'landing_page.dart';
 import '../../services/auth_service.dart';
+import '../../l10n/app_localizations.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -15,6 +16,7 @@ class _AuthPageState extends State<AuthPage> {
   bool _isLoading = false;
 
   Future<void> _handleSignIn() async {
+    final l10n = AppLocalizations.of(context);
     setState(() => _isLoading = true);
     try {
       final authService = context.read<AuthService>();
@@ -26,7 +28,7 @@ class _AuthPageState extends State<AuthPage> {
         ).pushReplacement(MaterialPageRoute(builder: (_) => const InboxPage()));
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sign in failed. Please try again.')),
+          SnackBar(content: Text(l10n.signInFailed)),
         );
       }
     } catch (e) {
@@ -42,6 +44,7 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: const Color(0xFF1E2A36),
       body: SafeArea(
@@ -74,15 +77,15 @@ class _AuthPageState extends State<AuthPage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'AI-Powered Email Management',
-                    style: TextStyle(
+                  Text(
+                    l10n.appTagline,
+                    style: const TextStyle(
                       fontSize: 14,
                       color: Colors.grey,
                       letterSpacing: 0.5,
                     ),
                   ),
-                  const SizedBox(height: 60),
+                  const SizedBox(height: 48),
                   _isLoading
                       ? const SizedBox(
                           width: 48,
@@ -96,7 +99,7 @@ class _AuthPageState extends State<AuthPage> {
                       : ElevatedButton.icon(
                           onPressed: _handleSignIn,
                           icon: const Icon(Icons.mail),
-                          label: const Text('Sign in with Google'),
+                          label: Text(l10n.signinGoogle),
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 32,

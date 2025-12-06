@@ -6,6 +6,7 @@ import 'package:mailerx/logic/cubits/landing/landing_cubit.dart';
 import 'package:mailerx/presentation/widgets/landing_page/landing_page_content.dart';
 import 'package:mailerx/presentation/widgets/landing_page/landing_dots.dart';
 import 'package:mailerx/presentation/widgets/landing_page/landing_next_button.dart';
+import '../../l10n/app_localizations.dart';
 
 class LandingPage extends StatelessWidget {
   final int index;
@@ -65,6 +66,7 @@ class _LandingViewState extends State<_LandingView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: const Color(0xFF1E2A36),
       body: SafeArea(
@@ -86,8 +88,17 @@ class _LandingViewState extends State<_LandingView> {
                     onPageChanged:
                         context.read<LandingCubit>().onPageChanged,
                     itemCount: state.pages.length,
-                    itemBuilder: (_, index) =>
-                        LandingPageContent(page: state.pages[index]),
+                    itemBuilder: (_, index) => LandingPageContent(
+                      page: state.pages[index],
+                      localizedTitle:
+                          index < l10n.landingTitles.length
+                              ? l10n.landingTitles[index]
+                              : null,
+                      localizedDescription:
+                          index < l10n.landingDescriptions.length
+                              ? l10n.landingDescriptions[index]
+                              : null,
+                    ),
                   ),
                 ),
                 Padding(
@@ -102,6 +113,8 @@ class _LandingViewState extends State<_LandingView> {
                       LandingNextButton(
                         isLastPage: isLastPage,
                         onPressed: () => _handleNext(context, state),
+                        nextLabel: l10n.next,
+                        getStartedLabel: l10n.getStarted,
                       ),
                     ],
                   ),

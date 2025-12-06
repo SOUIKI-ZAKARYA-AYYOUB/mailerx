@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/app_localizations.dart';
 
 class SubscribeCard extends StatelessWidget {
   final VoidCallback onSubscribe;
@@ -10,6 +11,7 @@ class SubscribeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -21,7 +23,7 @@ class SubscribeCard extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'Unlock more features and boost your productivity',
+          l10n.subscribeTagline,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 16,
@@ -52,7 +54,7 @@ class SubscribeCard extends StatelessWidget {
               size: 22,
             ),
             label: Text(
-              'Subscribe',
+              l10n.subscribeCta,
               style: TextStyle(
                 color: isDark ? Colors.black : blueColor,
                 fontSize: 18,

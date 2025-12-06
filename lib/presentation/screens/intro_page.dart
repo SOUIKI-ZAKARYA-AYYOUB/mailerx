@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'landing_page.dart';
 import 'inbox_page.dart';
 import '../../services/auth_service.dart';
+import '../../l10n/app_localizations.dart';
 
 class IntroPage extends StatefulWidget {
   const IntroPage({super.key});
@@ -74,6 +75,7 @@ class _IntroPageState extends State<IntroPage>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: const Color(0xFF1E2A36),
       body: SafeArea(
@@ -125,9 +127,9 @@ class _IntroPageState extends State<IntroPage>
                 builder: (context, child) {
                   return Opacity(
                     opacity: _titleOpacity.value * 0.7,
-                    child: const Text(
-                      'AI-Powered Email Management',
-                      style: TextStyle(
+                    child: Text(
+                      l10n.appTagline,
+                      style: const TextStyle(
                         fontSize: 14,
                         color: Colors.grey,
                         letterSpacing: 0.5,

@@ -42,3 +42,7 @@ android {
 flutter {
     source = "../.."
 }
+
+// Apply the Google Services plugin to read `google-services.json` at build time
+// (this requires that you place a valid `google-services.json` in `android/app/`).
+apply(plugin = "com.google.gms.google-services")

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1052809632281",
+    "project_id": "mailer-x-d440b",
+    "storage_bucket": "mailer-x-d440b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1052809632281:android:b9071ab605aefc8df06888",
+        "android_client_info": {
+          "package_name": "com.example.mailerx"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1052809632281-mlpp7j6m26hl8k99uuivm774rjh1s316.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.mailerx",
+            "certificate_hash": "d8a253bcd7c599c5714c5a8d427f6fc4a3fa0f28"
+          }
+        },
+        {
+          "client_id": "1052809632281-v5ilsfsqh1ee5ioir3urfjehd9239loe.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBGZHMxvBW1_REaj5bx8-RIb1d21zNEC9A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1052809632281-v5ilsfsqh1ee5ioir3urfjehd9239loe.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

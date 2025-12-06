@@ -1,5 +1,5 @@
 const googleClientId =
-    '616740879131-t3puhogsn2nvlvsutpvelaqqdqdn1bop.apps.googleusercontent.com';
+    '1052809632281-v5ilsfsqh1ee5ioir3urfjehd9239loe.apps.googleusercontent.com';
 
 const googleScopes = <String>[
   'email',

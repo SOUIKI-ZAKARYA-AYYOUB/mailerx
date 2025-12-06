@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mailerx/logic/cubits/subscription/subscription_cubit.dart';
 import 'package:mailerx/presentation/widgets/header/header_widget.dart';
 import 'package:mailerx/presentation/widgets/profile/subscription_plan_card.dart';
+import '../../l10n/app_localizations.dart';
 
 class SubscriptionPlanPage extends StatelessWidget {
   const SubscriptionPlanPage({super.key});
@@ -22,32 +23,33 @@ class _SubscriptionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const plans = [
+    final l10n = AppLocalizations.of(context);
+    final plans = [
       {
-        'name': 'Free',
+        'name': l10n.planFree,
         'price': '0 DZD',
         'features': [
-          '10 generating automatic reply',
-          '10 email summarizing',
-          '10 email translating',
+          l10n.featureReply('10'),
+          l10n.featureSummary('10'),
+          l10n.featureTranslate('10'),
         ],
       },
       {
-        'name': 'Standard',
+        'name': l10n.planStandard,
         'price': '500 DZD',
         'features': [
-          '200 generating automatic reply',
-          '200 email translating',
-          '200 email summarizing',
+          l10n.featureReply('200'),
+          l10n.featureTranslate('200'),
+          l10n.featureSummary('200'),
         ],
       },
       {
-        'name': 'Premium',
+        'name': l10n.planPremium,
         'price': '1000 DZD',
         'features': [
-          '500 generating automatic reply',
-          '500 email translating',
-          '500 email summarizing',
+          l10n.featureReply('500'),
+          l10n.featureTranslate('500'),
+          l10n.featureSummary('500'),
         ],
       },
     ];
@@ -68,7 +70,7 @@ class _SubscriptionView extends StatelessWidget {
                     padding: const EdgeInsets.all(24),
                     children: [
                       Text(
-                        'Subscription plan',
+                        l10n.subscriptionPlan,
                         style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
@@ -104,7 +106,9 @@ class _SubscriptionView extends StatelessWidget {
                             final plan = state.selectedPlan;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text("Upgrading to $plan plan"),
+                                content: Text(
+                                  l10n.upgradingPlan(plan ?? ''),
+                                ),
                                 backgroundColor: const Color(
                                   0xFF22C55E,
                                 ), // green
@@ -122,7 +126,7 @@ class _SubscriptionView extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            'Upgrade your plan',
+                            l10n.upgradePlan,
                             style: TextStyle(
                               color: isDark ? Colors.black : Colors.white,
                               fontSize: 20,

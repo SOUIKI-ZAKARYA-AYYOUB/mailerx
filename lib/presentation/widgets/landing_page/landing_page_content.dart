@@ -3,8 +3,15 @@ import 'package:mailerx/logic/cubits/landing/landing_cubit.dart';
 
 class LandingPageContent extends StatelessWidget {
   final LandingPageData page;
+  final String? localizedTitle;
+  final String? localizedDescription;
 
-  const LandingPageContent({super.key, required this.page});
+  const LandingPageContent({
+    super.key,
+    required this.page,
+    this.localizedTitle,
+    this.localizedDescription,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +23,7 @@ class LandingPageContent extends StatelessWidget {
           Image.asset(page.image, height: 300),
           const SizedBox(height: 40),
           Text(
-            page.title,
+            localizedTitle ?? page.title,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 28,
@@ -27,7 +34,7 @@ class LandingPageContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            page.description,
+            localizedDescription ?? page.description,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 16,

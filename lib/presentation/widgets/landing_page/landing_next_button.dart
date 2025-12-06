@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 class LandingNextButton extends StatelessWidget {
   final bool isLastPage;
   final VoidCallback onPressed;
+  final String nextLabel;
+  final String getStartedLabel;
 
   const LandingNextButton({
     super.key,
     required this.isLastPage,
     required this.onPressed,
+    required this.nextLabel,
+    required this.getStartedLabel,
   });
 
   @override
@@ -28,7 +32,7 @@ class LandingNextButton extends StatelessWidget {
           ),
         ),
         onPressed: onPressed,
-        child: Text(isLastPage ? 'Get Started' : 'Next'),
+        child: Text(isLastPage ? getStartedLabel : nextLabel),
       ),
     );
   }

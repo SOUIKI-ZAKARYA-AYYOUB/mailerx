@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/app_localizations.dart';
 
 class LogoutButton extends StatelessWidget {
   final VoidCallback onLogout;
+  final bool isLoading;
 
   const LogoutButton({
     super.key,
     required this.onLogout,
+    this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -22,7 +26,7 @@ class LogoutButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
-        onPressed: onLogout,
+        onPressed: isLoading ? null : onLogout,
         style: ElevatedButton.styleFrom(
           backgroundColor: backgroundColor,
           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -30,12 +34,21 @@ class LogoutButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        icon: Icon(Icons.logout, color: textColor, size: 32),
+        icon: isLoading
+            ? SizedBox(
+                height: 24,
+                width: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(textColor),
+                ),
+              )
+            : Icon(Icons.logout, color: textColor, size: 32),
         label: Text(
-          'Logout',
+          isLoading ? l10n.loggingOut : l10n.logout,
           style: TextStyle(
             color: textColor,
-            fontSize: 24,
+            fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
         ),

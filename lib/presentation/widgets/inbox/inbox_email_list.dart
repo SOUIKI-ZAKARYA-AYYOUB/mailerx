@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/app_localizations.dart';
 
 class InboxEmailList extends StatelessWidget {
   final List<Map<String, dynamic>> emails;
@@ -12,6 +13,7 @@ class InboxEmailList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
@@ -19,7 +21,7 @@ class InboxEmailList extends StatelessWidget {
     if (emails.isEmpty) {
       return Center(
         child: Text(
-          'No emails found',
+          l10n.noEmails,
           style: TextStyle(
             color: isDark
                 ? Colors.white.withOpacity(0.6)
@@ -77,7 +79,7 @@ class InboxEmailList extends StatelessWidget {
               children: [
                 Flexible(
                   child: Text(
-                    email['sender'] ?? 'Unknown Sender',
+                    email['sender'] ?? l10n.unknownSender,
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: titleColor,
@@ -109,7 +111,7 @@ class InboxEmailList extends StatelessWidget {
               children: [
                 const SizedBox(height: 2),
                 Text(
-                  email['title'] ?? 'No Subject',
+                  email['title'] ?? l10n.noSubject,
                   style: TextStyle(
                     fontWeight:
                         isRead ? FontWeight.w500 : FontWeight.w600,

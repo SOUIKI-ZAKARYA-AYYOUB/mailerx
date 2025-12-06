@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/app_localizations.dart';
 
 class LanguageDropdown extends StatelessWidget {
   final String selectedLanguage;
@@ -14,6 +15,7 @@ class LanguageDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -42,7 +44,7 @@ class LanguageDropdown extends StatelessWidget {
           items: languages.map((lang) {
             return DropdownMenuItem<String>(
               value: lang,
-              child: Text('Change language ($lang)'),
+              child: Text('${l10n.changeLanguage} ($lang)'),
             );
           }).toList(),
           onChanged: (value) {

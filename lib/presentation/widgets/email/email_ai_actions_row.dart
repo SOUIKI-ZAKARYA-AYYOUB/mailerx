@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mailerx/logic/cubits/email_detail/email_detail_cubit.dart';
 import 'package:mailerx/presentation/widgets/email/email_action_buttons.dart';
+import '../../../l10n/app_localizations.dart';
 
 class EmailAiActionsRow extends StatelessWidget {
   final EmailDetailState state;
@@ -29,6 +30,7 @@ class EmailAiActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -38,10 +40,10 @@ class EmailAiActionsRow extends StatelessWidget {
     String activeLabel;
     switch (state.activeAction) {
       case EmailAction.summarize:
-        activeLabel = 'Summarize';
+        activeLabel = l10n.actionSummarize;
         break;
       case EmailAction.reply:
-        activeLabel = 'Reply';
+        activeLabel = l10n.actionReply;
         break;
       case EmailAction.none:
         activeLabel = '';
@@ -64,7 +66,7 @@ class EmailAiActionsRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Email AI assistant',
+            l10n.aiAssistant,
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -73,7 +75,7 @@ class EmailAiActionsRow extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'What do you want AI to do?',
+            l10n.aiPrompt,
             style: TextStyle(
               fontSize: 14,
               color: subtitleColor,
@@ -88,13 +90,13 @@ class EmailAiActionsRow extends StatelessWidget {
             children: [
               buildActionButton(
                 context: context,
-                label: 'Summarize',
+                label: l10n.actionSummarize,
                 activeButton: activeLabel,
                 onPressed: () => onActionSelected(EmailAction.summarize),
               ),
               buildActionButton(
                 context: context,
-                label: 'Reply',
+                label: l10n.actionReply,
                 activeButton: activeLabel,
                 onPressed: () => onActionSelected(EmailAction.reply),
               ),

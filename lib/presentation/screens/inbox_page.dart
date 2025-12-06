@@ -8,6 +8,7 @@ import '../../models/email_model.dart';
 import '../widgets/header/header_widget.dart';
 import '../widgets/inbox/filter_buttons.dart';
 import '../widgets/inbox/search_bar_widget.dart';
+import '../../l10n/app_localizations.dart';
 
 class InboxPage extends StatefulWidget {
   const InboxPage({super.key});
@@ -25,9 +26,26 @@ class _InboxPageState extends State<InboxPage> {
     super.initState();
     selectedFilter = 'All';
     _emailProvider = context.read<EmailProvider>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadInitialEmails();
+    });
+  }
+
+  Future<void> _loadInitialEmails() async {
     final authService = context.read<AuthService>();
-    _emailProvider.fetchEmails(
-      accessToken: authService.currentUser?.accessToken,
+    final token = await authService.getAccessToken();
+    await _emailProvider.fetchEmails(
+      accessToken: token,
+    );
+  }
+
+  Future<void> _refreshEmails() async {
+    final authService = context.read<AuthService>();
+    final token = await authService.getAccessToken();
+    await _emailProvider.fetchEmails(
+      accessToken: token,
+      append: true,
+      maxResults: 20,
     );
   }
 
@@ -52,10 +70,11 @@ class _InboxPageState extends State<InboxPage> {
 
   void _openEmail(BuildContext context, Map<String, dynamic> emailData) {
     // Convert map to EmailModel
+    final l10n = AppLocalizations.of(context);
     final email = EmailModel(
       id: emailData['id'] ?? '',
-      subject: emailData['subject'] ?? '(No Subject)',
-      sender: emailData['from'] ?? 'Unknown',
+      subject: emailData['subject'] ?? l10n.noSubject,
+      sender: emailData['from'] ?? l10n.unknownSender,
       senderEmail: emailData['from'] ?? 'unknown@example.com',
       snippet: emailData['snippet'] ?? '',
       date: DateTime.now(),
@@ -68,6 +87,7 @@ class _InboxPageState extends State<InboxPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Consumer<EmailProvider>(
@@ -105,107 +125,131 @@ class _InboxPageState extends State<InboxPage> {
                 ),
                 const SizedBox(height: 10),
                 Expanded(
-                  child: emailProvider.isLoading
-                      ? const Center(child: CircularProgressIndicator())
-                      : filteredEmails.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                  child: RefreshIndicator(
+                    onRefresh: _refreshEmails,
+                    child: emailProvider.isLoading
+                        ? ListView(
+                            physics:
+                                const AlwaysScrollableScrollPhysics(),
+                            children: const [
+                              SizedBox(height: 200),
+                              Center(child: CircularProgressIndicator()),
+                            ],
+                          )
+                        : filteredEmails.isEmpty
+                        ? ListView(
+                            physics:
+                                const AlwaysScrollableScrollPhysics(),
                             children: [
-                              Icon(
-                                Icons.mail_outline,
-                                size: 64,
-                                color: Colors.grey[400],
+                              SizedBox(
+                                height:
+                                    MediaQuery.of(context).size.height * 0.3,
                               ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'No emails found',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.grey[600],
+                              Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.mail_outline,
+                                      size: 64,
+                                      color: Colors.grey[400],
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      l10n.noEmails,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        color: Colors.grey[600],
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
-                          ),
-                        )
-                      : ListView.builder(
-                          itemCount: filteredEmails.length,
-                          itemBuilder: (context, index) {
-                            final email = filteredEmails[index];
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              child: Card(
-                                elevation: 2,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                          )
+                        : ListView.builder(
+                            physics:
+                                const AlwaysScrollableScrollPhysics(),
+                            itemCount: filteredEmails.length,
+                            itemBuilder: (context, index) {
+                              final email = filteredEmails[index];
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
                                 ),
-                                child: ListTile(
-                                  contentPadding: const EdgeInsets.all(12),
-                                  title: Text(
-                                    email['from'] ?? 'Unknown',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
+                                child: Card(
+                                  elevation: 2,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: ListTile(
+                                    contentPadding: const EdgeInsets.all(12),
+                                    title: Text(
+                                      email['from'] ?? l10n.unknownSender,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14,
+                                      ),
                                     ),
-                                  ),
-                                  subtitle: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        email['subject'] ?? '(No subject)',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: Colors.grey[700],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        email['snippet'] ?? '',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.grey[500],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  trailing: Column(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        email['date'] ?? '',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: Colors.grey[600],
-                                        ),
-                                      ),
-                                      if (email['unread'] != false) // If unread
-                                        Container(
-                                          width: 8,
-                                          height: 8,
-                                          decoration: const BoxDecoration(
-                                            color: Color(0xFF4F46E5),
-                                            shape: BoxShape.circle,
+                                    subtitle: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          email['subject'] ??
+                                              l10n.noSubject,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: Colors.grey[700],
                                           ),
                                         ),
-                                    ],
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          email['snippet'] ?? '',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey[500],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    trailing: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          email['date'] ?? '',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.grey[600],
+                                          ),
+                                        ),
+                                        if (email['unread'] != false)
+                                          Container(
+                                            width: 8,
+                                            height: 8,
+                                            decoration: const BoxDecoration(
+                                              color: Color(0xFF4F46E5),
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    onTap: () => _openEmail(context, email),
                                   ),
-                                  onTap: () => _openEmail(context, email),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
+                              );
+                            },
+                          ),
+                  ),
                 ),
               ],
             );

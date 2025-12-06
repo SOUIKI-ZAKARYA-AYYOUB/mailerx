@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/app_localizations.dart';
 
 class FilterButtons extends StatelessWidget {
   final String selectedFilter;
@@ -18,6 +19,7 @@ class FilterButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     const lightSelectedBg = Color.fromARGB(255, 34, 139, 244);
@@ -39,9 +41,9 @@ class FilterButtons extends StatelessWidget {
         : Colors.blue.withOpacity(0.25);
 
     final filters = <String, String>{
-      'All ($totalEmails)': 'All',
-      'Unread ($unreadCount)': 'Unread',
-      'Read ($readCount)': 'Read',
+      '${l10n.filterAll} ($totalEmails)': 'All',
+      '${l10n.filterUnread} ($unreadCount)': 'Unread',
+      '${l10n.filterRead} ($readCount)': 'Read',
     };
 
     return Padding(

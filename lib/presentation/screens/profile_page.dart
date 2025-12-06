@@ -11,6 +11,7 @@ import '../widgets/profile/language_dropdown.dart';
 import '../widgets/profile/tools_summary_card.dart';
 import '../widgets/profile/subscribe_card.dart';
 import '../widgets/profile/logout_button.dart';
+import '../../locale/locale_provider.dart';
 
 class ProfilePage extends StatefulWidget {
   final String username;
@@ -37,6 +38,7 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   String _selectedLanguage = 'English';
+  bool _isLoggingOut = false;
 
   final List<String> _supportedLanguages = const [
     'English',
@@ -44,16 +46,48 @@ class _ProfilePageState extends State<ProfilePage> {
     'Arabic',
   ];
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final locale = context.read<LocaleProvider>().locale;
+    final lang = _languageFromLocale(locale);
+    if (lang != _selectedLanguage) {
+      _selectedLanguage = lang;
+    }
+  }
+
+  String _languageFromLocale(Locale locale) {
+    switch (locale.languageCode) {
+      case 'fr':
+        return 'French';
+      case 'ar':
+        return 'Arabic';
+      default:
+        return 'English';
+    }
+  }
+
   Future<void> _handleLogout() async {
-    final authService = context.read<AuthService>();
-    await authService.signOut();
+    if (_isLoggingOut) return;
+    setState(() => _isLoggingOut = true);
+    try {
+      final authService = context.read<AuthService>();
+      await authService.signOut();
 
-    if (!mounted) return;
-
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const AuthPage()),
-      (route) => false,
-    );
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const AuthPage()),
+        (route) => false,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Logout failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoggingOut = false);
+    }
   }
 
   @override
@@ -78,7 +112,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     languages: _supportedLanguages,
                     onChanged: (lang) {
                       setState(() => _selectedLanguage = lang);
-                      // later: connect to localization cubit
+                      context.read<LocaleProvider>().setLanguage(lang);
                     },
                   ),
                   const SizedBox(height: 24),
@@ -102,7 +136,10 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: LogoutButton(onLogout: _handleLogout),
+              child: LogoutButton(
+                onLogout: _handleLogout,
+                isLoading: _isLoggingOut,
+              ),
             ),
           ],
         ),

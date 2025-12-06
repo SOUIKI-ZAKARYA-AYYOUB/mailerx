@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../config/oauth_config.dart';
 import '../models/user_model.dart';
 
 class AuthService with ChangeNotifier {
+  final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: googleScopes,
     // Web uses the direct clientId, native platforms use serverClientId to satisfy Play Services.
@@ -20,13 +22,25 @@ class AuthService with ChangeNotifier {
   Stream<UserModel?> get user => _userController.stream;
 
   AuthService() {
-    // Initialize and check for existing sign-in
     _initialize();
   }
 
   Future<void> _initialize() async {
     try {
-      // Check if user is already signed in
+      final firebaseUser = _firebaseAuth.currentUser;
+      if (firebaseUser != null) {
+        _user = UserModel(
+          id: firebaseUser.uid,
+          email: firebaseUser.email ?? '',
+          displayName: firebaseUser.displayName ?? '',
+          photoUrl: firebaseUser.photoURL ?? '',
+          accessToken: '',
+        );
+        _userController.add(_user);
+        notifyListeners();
+        return;
+      }
+
       if (await _googleSignIn.isSignedIn()) {
         final account = _googleSignIn.currentUser;
         if (account != null) {
@@ -56,6 +70,13 @@ class AuthService with ChangeNotifier {
       if (account != null) {
         final GoogleSignInAuthentication auth = await account.authentication;
 
+        // Also sign into Firebase to keep auth state in sync
+        final credential = GoogleAuthProvider.credential(
+          accessToken: auth.accessToken,
+          idToken: auth.idToken,
+        );
+        await _firebaseAuth.signInWithCredential(credential);
+
         _user = UserModel(
           id: account.id,
           email: account.email,
@@ -76,6 +97,7 @@ class AuthService with ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    await _firebaseAuth.signOut();
     await _googleSignIn.signOut();
     _user = null;
     _userController.add(null);
@@ -89,6 +111,35 @@ class AuthService with ChangeNotifier {
   String? get displayName => _user?.displayName;
 
   bool get isAuthenticated => _user != null;
+
+  /// Refresh and return a valid Google access token for Gmail API calls.
+  /// Falls back to silent sign-in if needed.
+  Future<String?> getAccessToken() async {
+    try {
+      GoogleSignInAccount? account = _googleSignIn.currentUser;
+      account ??= await _googleSignIn.signInSilently();
+      if (account == null) return null;
+
+      final auth = await account.authentication;
+      final token = auth.accessToken;
+
+      if (token != null) {
+        _user = UserModel(
+          id: account.id,
+          email: account.email,
+          displayName: account.displayName ?? '',
+          photoUrl: account.photoUrl ?? '',
+          accessToken: token,
+        );
+        _userController.add(_user);
+        notifyListeners();
+      }
+      return token;
+    } catch (e) {
+      print('Error refreshing access token: $e');
+      return null;
+    }
+  }
 
   @override
   void dispose() {

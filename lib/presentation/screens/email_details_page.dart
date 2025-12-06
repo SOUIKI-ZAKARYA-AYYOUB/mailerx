@@ -5,6 +5,7 @@ import 'package:mailerx/services/auth_service.dart';
 import 'package:mailerx/presentation/widgets/email/email_action_buttons.dart';
 import 'package:mailerx/presentation/widgets/header/header_widget.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_localizations.dart';
 
 class EmailDetailPage extends StatefulWidget {
   final EmailModel email;
@@ -40,6 +41,8 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     {"name": "Russian", "code": "ru"},
     {"name": "Italian", "code": "it"},
   ];
+
+  AppLocalizations get l10n => AppLocalizations.of(context);
 
   @override
   void initState() {
@@ -78,6 +81,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     Future<String> Function() action,
     String label,
   ) async {
+    final l10n = AppLocalizations.of(context);
     setState(() {
       activeButton = label;
       _isRunningAction = true;
@@ -88,21 +92,21 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
       final result = await action();
       setState(() {
         _aiResult = result;
-        if (label == "Summarize") {
+        if (label == l10n.actionSummarize) {
           _summaryText = result;
           _translatedSummary = null;
         }
-        if (label == "Translate Summary") {
+        if (label == l10n.actionTranslateSummary) {
           _translatedSummary = result;
         }
-        if (label == "Reply") {
+        if (label == l10n.actionReply) {
           _replyController.text = result;
         }
       });
     } catch (e) {
       final message = e.toString().contains('limit_exceeded')
-          ? 'AI limit reached. Please upgrade your plan.'
-          : 'Failed to run $label: $e';
+          ? l10n.aiLimit
+          : l10n.aiFailed(label, e.toString());
       setState(() => _aiResult = message);
     } finally {
       setState(() => _isRunningAction = false);
@@ -162,8 +166,8 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Reply sent successfully'),
+        SnackBar(
+          content: Text(l10n.replySent),
           backgroundColor: Colors.green,
         ),
       );
@@ -173,7 +177,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to send: $e'),
+          content: Text(l10n.failedToSend(e.toString())),
           backgroundColor: Colors.red,
         ),
       );
@@ -186,6 +190,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -266,7 +271,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  "AI Assistant",
+                  l10n.aiAssistant,
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -278,7 +283,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
           ),
           const SizedBox(height: 12),
           Text(
-            "What do you want AI to do?",
+            l10n.aiPrompt,
             style: TextStyle(
               fontSize: 14,
               color: subtitleColor,
@@ -293,7 +298,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
             children: [
               buildActionButton(
                 context: context,
-                label: "Summarize",
+                label: l10n.actionSummarize,
                 activeButton: activeButton,
                 onPressed: _isRunningAction || _emailBody == null
                     ? null
@@ -302,12 +307,12 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                           widget.email.subject,
                           _emailBody!,
                         ),
-                        "Summarize",
+                        l10n.actionSummarize,
                       ),
               ),
               buildActionButton(
                 context: context,
-                label: "Translate",
+                label: l10n.actionTranslate,
                 activeButton: activeButton,
                 onPressed: _isRunningAction || _emailBody == null
                     ? null
@@ -316,13 +321,13 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                           _emailBody!,
                           selectedLanguage,
                         ),
-                        "Translate",
+                        l10n.actionTranslate,
                       ),
               ),
               if (_summaryText != null)
                 buildActionButton(
                   context: context,
-                  label: "Translate Summary",
+                  label: l10n.actionTranslateSummary,
                   activeButton: activeButton,
                   onPressed: _isRunningAction
                       ? null
@@ -331,12 +336,12 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                             _summaryText!,
                             selectedLanguage,
                           ),
-                          "Translate Summary",
+                          l10n.actionTranslateSummary,
                         ),
                 ),
               buildActionButton(
                 context: context,
-                label: "Reply",
+                label: l10n.actionReply,
                 activeButton: activeButton,
                 onPressed: _isRunningAction || _emailBody == null
                     ? null
@@ -345,7 +350,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                           widget.email.subject,
                           _emailBody!,
                         ),
-                        "Reply",
+                        l10n.actionReply,
                       ),
               ),
               buildTranslateButton(
@@ -419,7 +424,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Processing...',
+                  l10n.processing,
                   style: TextStyle(
                     color: mainTextColor.withOpacity(0.7),
                     fontSize: 14,
@@ -469,7 +474,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Summary',
+                        l10n.summary,
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: labelColor,
@@ -504,7 +509,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Translated Summary ($selectedLanguage)',
+                        l10n.translatedSummary(selectedLanguage),
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: labelColor,
@@ -563,7 +568,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
               Icon(Icons.edit, color: labelColor, size: 18),
               const SizedBox(width: 8),
               Text(
-                'Edit Your Reply',
+                l10n.editReply,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: labelColor,
@@ -593,7 +598,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                   width: 2,
                 ),
               ),
-              hintText: 'Adjust your reply before sending...',
+              hintText: l10n.replyHint,
               hintStyle: TextStyle(color: hintColor),
               contentPadding: const EdgeInsets.all(12),
               filled: true,
@@ -612,7 +617,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                           _replyController.clear();
                         });
                       },
-                child: Text('Cancel', style: TextStyle(color: cancelColor)),
+                child: Text(l10n.cancel, style: TextStyle(color: cancelColor)),
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
@@ -627,7 +632,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                         ),
                       )
                     : const Icon(Icons.send, size: 18),
-                label: Text(_isSending ? 'Sending...' : 'Send Reply'),
+                label: Text(_isSending ? l10n.sending : l10n.sendReply),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: sendBg,
                   foregroundColor: sendFg,
@@ -752,9 +757,9 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      "Subject: ",
-                      style: TextStyle(
+                    Text(
+                      "${l10n.subjectLabel} ",
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: Colors.white70,

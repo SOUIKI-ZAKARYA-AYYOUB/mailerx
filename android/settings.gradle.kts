@@ -12,6 +12,8 @@ pluginManagement {
     repositories {
         google()
         mavenCentral()
+        // Allow resolving Flutter plugin/tools artifacts from Flutter's storage
+        maven("https://storage.googleapis.com/download.flutter.io")
         gradlePluginPortal()
     }
 }

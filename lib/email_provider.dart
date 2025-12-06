@@ -11,9 +11,13 @@ class EmailProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-  Future<void> fetchEmails({String? accessToken}) async {
+  Future<void> fetchEmails({
+    String? accessToken,
+    bool append = false,
+    int maxResults = 50,
+  }) async {
     try {
-      _isLoading = true;
+      _isLoading = !append;
       _error = null;
       notifyListeners();
 
@@ -25,10 +29,12 @@ class EmailProvider with ChangeNotifier {
       }
 
       final emailService = EmailService(accessToken);
-      final emailList = await emailService.getEmails();
+      final emailList = await emailService.getEmails(
+        maxResults: maxResults,
+      );
 
       // Convert EmailModel to Map<String, dynamic> for compatibility
-      _emails = emailList.map((email) {
+      final fetched = emailList.map((email) {
         return {
           'id': email.id,
           'from': email.sender,
@@ -38,6 +44,15 @@ class EmailProvider with ChangeNotifier {
           'unread': !email.isRead,
         };
       }).toList();
+
+      if (append) {
+        final existingIds = _emails.map((e) => e['id']).toSet();
+        final newOnes =
+            fetched.where((e) => !existingIds.contains(e['id'])).toList();
+        _emails = [...newOnes, ..._emails];
+      } else {
+        _emails = fetched;
+      }
     } catch (error) {
       _error = 'Failed to fetch emails: $error';
       print('Error fetching emails: $error');
