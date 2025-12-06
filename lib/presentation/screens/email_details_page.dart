@@ -5,6 +5,9 @@ import 'package:mailerx/services/auth_service.dart';
 import 'package:mailerx/presentation/widgets/email/email_action_buttons.dart';
 import 'package:mailerx/presentation/widgets/header/header_widget.dart';
 import 'package:provider/provider.dart';
+import '../../logic/cubits/user/user_cubit.dart';
+import '../../logic/cubits/user/user_state.dart';
+import '../../data/repositories/user_repository.dart';
 import '../../l10n/app_localizations.dart';
 
 class EmailDetailPage extends StatefulWidget {
@@ -64,9 +67,10 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     final auth = context.read<AuthService>();
     setState(() => _isLoadingBody = true);
     try {
+      final token = await auth.getAccessToken();
       final body = await provider.loadEmailBody(
         widget.email.id,
-        accessToken: auth.currentUser?.accessToken,
+        accessToken: token,
       );
       setState(() {
         _emailBody = _cleanBody(body ?? widget.email.snippet);
@@ -82,6 +86,27 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     String label,
   ) async {
     final l10n = AppLocalizations.of(context);
+    final userCubit = context.read<UserCubit>();
+    final auth = context.read<AuthService>();
+    final name = auth.displayName ?? 'User';
+    final email = auth.email ?? 'user@example.com';
+    // Always ensure user is loaded/created before usage checks.
+    await userCubit.loadOrCreate(name: name, email: email);
+    final AiTool tool = (label == l10n.actionTranslate ||
+            label == l10n.actionTranslateSummary)
+        ? AiTool.translate
+        : label == l10n.actionReply
+            ? AiTool.reply
+            : AiTool.summarize;
+
+    // Block if over limit
+    if (!userCubit.canUseAI(tool)) {
+      setState(() {
+        _aiResult = l10n.upgradeToContinue;
+      });
+      return;
+    }
+
     setState(() {
       activeButton = label;
       _isRunningAction = true;
@@ -90,6 +115,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
 
     try {
       final result = await action();
+      await userCubit.incrementUsage(tool);
       setState(() {
         _aiResult = result;
         if (label == l10n.actionSummarize) {
@@ -191,6 +217,21 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final userState = context.watch<UserCubit>().state;
+    int? remaining;
+    int? aiLimit;
+    int? aiUsed;
+    int? remainingTranslate;
+    int? remainingReply;
+    int? remainingSummary;
+    if (userState is UserLoaded) {
+      remaining = userState.remainingAi;
+      aiLimit = userState.user.aiLimit;
+      aiUsed = userState.user.aiUsed;
+      remainingTranslate = userState.remainingTranslate;
+      remainingReply = userState.remainingReply;
+      remainingSummary = userState.remainingSummary;
+    }
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -205,6 +246,61 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                 physics: const BouncingScrollPhysics(),
                 child: Column(
                   children: [
+                    if (remaining != null && aiLimit != null) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              l10n.aiAssistant,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              '$remaining / $aiLimit ${l10n.remainingAiRequests}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (remainingTranslate != null &&
+                          remainingReply != null &&
+                          remainingSummary != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'T:$remainingTranslate  R:$remainingReply  S:$remainingSummary',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                              Text(
+                                'Used: $aiUsed',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                     // AI Actions Section
                     _buildAIActionsSection(),
 

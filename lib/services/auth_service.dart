@@ -41,19 +41,20 @@ class AuthService with ChangeNotifier {
         return;
       }
 
-      if (await _googleSignIn.isSignedIn()) {
-        final account = _googleSignIn.currentUser;
-        if (account != null) {
-          final auth = await account.authentication;
-          _user = UserModel(
-            id: account.id,
-            email: account.email,
-            displayName: account.displayName ?? '',
-            photoUrl: account.photoUrl ?? '',
-            accessToken: auth.accessToken ?? '',
-          );
-          _userController.add(_user);
-        }
+      // Try silent Google sign-in to restore session on app relaunch.
+      GoogleSignInAccount? account = _googleSignIn.currentUser;
+      account ??= await _googleSignIn.signInSilently();
+
+      if (account != null) {
+        final auth = await account.authentication;
+        _user = UserModel(
+          id: account.id,
+          email: account.email,
+          displayName: account.displayName ?? '',
+          photoUrl: account.photoUrl ?? '',
+          accessToken: auth.accessToken ?? '',
+        );
+        _userController.add(_user);
       } else {
         _userController.add(null);
       }
@@ -117,7 +118,9 @@ class AuthService with ChangeNotifier {
   Future<String?> getAccessToken() async {
     try {
       GoogleSignInAccount? account = _googleSignIn.currentUser;
-      account ??= await _googleSignIn.signInSilently();
+      // Always attempt silent sign-in to refresh an expired token.
+      account = await _googleSignIn.signInSilently();
+      account ??= _googleSignIn.currentUser;
       if (account == null) return null;
 
       final auth = await account.authentication;

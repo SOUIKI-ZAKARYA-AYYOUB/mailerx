@@ -10,10 +10,13 @@ import 'email_provider.dart';
 import 'logic/cubits/theme/theme_cubit.dart';
 import 'locale/locale_provider.dart';
 import 'l10n/app_localizations.dart';
+import 'service_locator.dart';
+import 'logic/cubits/user/user_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  await setupLocator();
   runApp(const MailerXApp());
 }
 
@@ -31,6 +34,7 @@ class MailerXApp extends StatelessWidget {
       child: MultiBlocProvider(
         providers: [
           BlocProvider(create: (_) => ThemeCubit()),
+          BlocProvider(create: (_) => UserCubit(sl())),
         ],
         child: Builder(
           builder: (context) {

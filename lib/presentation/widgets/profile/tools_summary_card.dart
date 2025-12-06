@@ -5,12 +5,24 @@ class ToolsSummaryCard extends StatelessWidget {
   final int translationGenerations;
   final int replyGenerations;
   final int summaryGenerations;
+  final int aiLimit;
+  final int aiUsed;
+  final int remaining;
+  final int translateUsed;
+  final int replyUsed;
+  final int summaryUsed;
 
   const ToolsSummaryCard({
     super.key,
     required this.translationGenerations,
     required this.replyGenerations,
     required this.summaryGenerations,
+    required this.aiLimit,
+    required this.aiUsed,
+    required this.remaining,
+    required this.translateUsed,
+    required this.replyUsed,
+    required this.summaryUsed,
   });
 
   @override
@@ -49,11 +61,53 @@ class ToolsSummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _buildGenerationRow(numberColor, textColor, translationGenerations,
-              l10n.translationGenerations),
+              '${l10n.translationGenerations} ($translateUsed/$translationGenerations)'),
           _buildGenerationRow(
-              numberColor, textColor, replyGenerations, l10n.replyGenerations),
+              numberColor,
+              textColor,
+              replyGenerations,
+              '${l10n.replyGenerations} ($replyUsed/$replyGenerations)'),
           _buildGenerationRow(numberColor, textColor, summaryGenerations,
-              l10n.summaryGenerations),
+              '${l10n.summaryGenerations} ($summaryUsed/$summaryGenerations)'),
+          const SizedBox(height: 12),
+          Divider(color: titleColor.withOpacity(0.2)),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${l10n.aiAssistant} usage',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: textColor,
+                ),
+              ),
+              Text(
+                '$aiUsed / $aiLimit',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: numberColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          LinearProgressIndicator(
+            value: aiLimit == 0 ? 0 : (aiUsed / aiLimit).clamp(0.0, 1.0),
+            backgroundColor: textColor.withOpacity(0.1),
+            color: numberColor,
+            minHeight: 6,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${remaining} ${l10n.remainingAiRequests}',
+            style: TextStyle(
+              fontSize: 12,
+              color: textColor.withOpacity(0.8),
+            ),
+          ),
         ],
       ),
     );

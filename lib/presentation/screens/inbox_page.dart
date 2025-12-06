@@ -9,6 +9,7 @@ import '../widgets/header/header_widget.dart';
 import '../widgets/inbox/filter_buttons.dart';
 import '../widgets/inbox/search_bar_widget.dart';
 import '../../l10n/app_localizations.dart';
+import '../../logic/cubits/user/user_cubit.dart';
 
 class InboxPage extends StatefulWidget {
   const InboxPage({super.key});
@@ -33,6 +34,10 @@ class _InboxPageState extends State<InboxPage> {
 
   Future<void> _loadInitialEmails() async {
     final authService = context.read<AuthService>();
+    final userCubit = context.read<UserCubit>();
+    final name = authService.displayName ?? 'User';
+    final email = authService.email ?? 'user@example.com';
+    await userCubit.loadOrCreate(name: name, email: email);
     final token = await authService.getAccessToken();
     await _emailProvider.fetchEmails(
       accessToken: token,
@@ -41,6 +46,10 @@ class _InboxPageState extends State<InboxPage> {
 
   Future<void> _refreshEmails() async {
     final authService = context.read<AuthService>();
+    final userCubit = context.read<UserCubit>();
+    final name = authService.displayName ?? 'User';
+    final email = authService.email ?? 'user@example.com';
+    await userCubit.loadOrCreate(name: name, email: email);
     final token = await authService.getAccessToken();
     await _emailProvider.fetchEmails(
       accessToken: token,
@@ -83,6 +92,17 @@ class _InboxPageState extends State<InboxPage> {
     Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => EmailDetailPage(email: email)));
+
+    // Mark as read in Gmail and update local state with a fresh token
+    () async {
+      final authService = context.read<AuthService>();
+      final token = await authService.getAccessToken();
+      if (token != null && email.id.isNotEmpty) {
+        await context
+            .read<EmailProvider>()
+            .markAsRead(email.id, accessToken: token);
+      }
+    }();
   }
 
   @override

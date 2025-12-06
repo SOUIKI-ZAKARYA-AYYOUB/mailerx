@@ -21,6 +21,10 @@ dependencies:
   firebase_auth: ^5.3.1
   flutter_localizations:
     sdk: flutter
+  sqflite: ^2.3.3+1
+  path: ^1.9.0
+  get_it: ^7.7.0
+  equatable: ^2.0.5
 
 dev_dependencies:
   flutter_test:

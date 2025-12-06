@@ -3,9 +3,9 @@ import 'package:http/http.dart' as http;
 
 class AIService {
   static const String _token =
-      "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";
+      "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";
   static const String _endpoint = "https://models.github.ai/inference";
-  static const String _model = "openai/gpt-4.1";
+  static const String _model = "openai/gpt-4.1-mini"; // faster, good for replies
 
   // Supported languages for translation
   static const List<String> supportedLanguages = [
@@ -93,15 +93,18 @@ $truncatedContent''';
         print('⚠️ Language detection failed, using English as default: $e');
       }
 
-      final prompt =
-          '''Based on the following email, generate a professional and appropriate reply in $detectedLanguage language:
+      final prompt = '''
+You are an email assistant. Write a concise, context-aware reply in $detectedLanguage that matches the sender's tone.
+Rules:
+- Stay factual; do not invent details.
+- If the email is a question, answer directly. If it’s a request, acknowledge and give next steps.
+- Keep it short (3-6 sentences).
+- Use the same language ($detectedLanguage) as the original.
 
 Original Email from $sender:
 $truncatedContent
 
-Important: Write the reply in $detectedLanguage language (the same language as the original email). The reply should be professional, courteous, and address the main points of the email.
-
-Professional Reply in $detectedLanguage:''';
+Reply in $detectedLanguage:''';
 
       final result = await _callAIWithFallback(prompt, 'reply');
       return result;

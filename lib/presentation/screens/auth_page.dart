@@ -4,6 +4,7 @@ import 'inbox_page.dart';
 import 'landing_page.dart';
 import '../../services/auth_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../../logic/cubits/user/user_cubit.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -23,6 +24,11 @@ class _AuthPageState extends State<AuthPage> {
       final success = await authService.signInWithGoogle();
 
       if (success && mounted) {
+        final userCubit = context.read<UserCubit>();
+        final name = authService.displayName ?? 'User';
+        final email = authService.email ?? 'user@example.com';
+        await userCubit.loadOrCreate(name: name, email: email);
+
         Navigator.of(
           context,
         ).pushReplacement(MaterialPageRoute(builder: (_) => const InboxPage()));

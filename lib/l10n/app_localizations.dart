@@ -76,6 +76,8 @@ class AppLocalizations {
       'feature_reply': '{count} generating automatic reply',
       'feature_translate': '{count} email translating',
       'feature_summary': '{count} email summarizing',
+      'remaining_ai_requests': 'AI requests remaining',
+      'upgrade_to_continue': 'Limit reached, please upgrade to continue.',
     },
     'fr': {
       'app_tagline': 'Gestion des e-mails par IA',
@@ -141,6 +143,8 @@ class AppLocalizations {
       'feature_reply': '{count} réponses automatiques',
       'feature_translate': '{count} traductions d’e-mails',
       'feature_summary': '{count} résumés d’e-mails',
+      'remaining_ai_requests': 'Requêtes IA restantes',
+      'upgrade_to_continue': 'Limite atteinte, mettez à niveau pour continuer.',
     },
     'ar': {
       'app_tagline': 'إدارة البريد بالذكاء الاصطناعي',
@@ -205,6 +209,8 @@ class AppLocalizations {
       'feature_reply': '{count} إنشاء ردود تلقائية',
       'feature_translate': '{count} ترجمة رسائل',
       'feature_summary': '{count} تلخيص رسائل',
+      'remaining_ai_requests': 'الطلبات المتبقية للذكاء الاصطناعي',
+      'upgrade_to_continue': 'تم بلوغ الحد، يرجى الترقية للاستمرار.',
     },
   };
 
@@ -285,6 +291,8 @@ class AppLocalizations {
       _t('feature_translate').replaceAll('{count}', count);
   String featureSummary(String count) =>
       _t('feature_summary').replaceAll('{count}', count);
+  String get remainingAiRequests => _t('remaining_ai_requests');
+  String get upgradeToContinue => _t('upgrade_to_continue');
 }
 
 class _AppLocalizationsDelegate
