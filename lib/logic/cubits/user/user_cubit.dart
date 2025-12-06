@@ -14,12 +14,14 @@ class UserCubit extends Cubit<UserState> {
   }) async {
     emit(UserLoading());
     try {
-      final existing = await _repo.getUser();
+      final existing = await _repo.getUserByEmail(email);
       if (existing != null) {
         final ensured = await _repo.ensurePeriod(existing);
         // Guarantee minimum limits of 10/10/10 and total 30.
         const minLimit = 10;
         final patched = ensured.copyWith(
+          name: ensured.name != name ? name : ensured.name,
+          email: ensured.email != email ? email : ensured.email,
           translationLimit:
               ensured.translationLimit < minLimit ? minLimit : ensured.translationLimit,
           replyLimit: ensured.replyLimit < minLimit ? minLimit : ensured.replyLimit,

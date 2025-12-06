@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 class GoogleSignInButton extends StatelessWidget {
   final bool isLoading;
   final VoidCallback? onPressed;
+  final String label;
 
   const GoogleSignInButton({
     super.key,
     required this.isLoading,
     required this.onPressed,
+    this.label = 'Sign in with Google',
   });
 
   @override
@@ -43,9 +45,9 @@ class GoogleSignInButton extends StatelessWidget {
                       height: 26,
                     ),
                     const SizedBox(width: 12),
-                    const Text(
-                      'Sign in with Google',
-                      style: TextStyle(
+                    Text(
+                      label,
+                      style: const TextStyle(
                         color: Colors.black87,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,

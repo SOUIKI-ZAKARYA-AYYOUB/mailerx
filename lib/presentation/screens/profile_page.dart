@@ -75,8 +75,9 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _ensureUserLoaded() async {
     final authService = context.read<AuthService>();
     final userCubit = context.read<UserCubit>();
+    final email = authService.email;
+    if (email == null || email.isEmpty) return;
     final name = authService.displayName ?? 'User';
-    final email = authService.email ?? 'user@example.com';
     await userCubit.loadOrCreate(name: name, email: email);
   }
 

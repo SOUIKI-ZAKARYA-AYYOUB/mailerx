@@ -4,6 +4,13 @@ import '../models/email_model.dart';
 import 'package:googleapis/gmail/v1.dart';
 import 'package:http/http.dart' as http;
 
+class EmailFetchResult {
+  final List<EmailModel> emails;
+  final String? nextPageToken;
+
+  EmailFetchResult({required this.emails, this.nextPageToken});
+}
+
 class GoogleAuthClient extends http.BaseClient {
   final Map<String, String> _headers;
   final http.Client _client = http.Client();
@@ -31,9 +38,10 @@ class EmailService {
     return GmailApi(client);
   }
 
-  Future<List<EmailModel>> getEmails({
-    int maxResults = 50,
+  Future<EmailFetchResult> getEmails({
+    int maxResults = 20,
     int batchSize = 20,
+    String? pageToken,
   }) async {
     try {
       print('🔍 Fetching emails...');
@@ -43,13 +51,17 @@ class EmailService {
         'me',
         maxResults: maxResults,
         q: 'in:inbox', // Only get inbox emails
+        pageToken: pageToken,
       );
 
       final messages = messagesResponse.messages ?? [];
       print('📨 Found ${messages.length} messages');
 
       if (messages.isEmpty) {
-        return [];
+        return EmailFetchResult(
+          emails: const [],
+          nextPageToken: messagesResponse.nextPageToken,
+        );
       }
 
       final emails = <EmailModel>[];
@@ -124,7 +136,10 @@ class EmailService {
         }
       }
 
-      return emails;
+      return EmailFetchResult(
+        emails: emails,
+        nextPageToken: messagesResponse.nextPageToken,
+      );
     } catch (e) {
       print('💥 Error fetching emails: $e');
       rethrow;

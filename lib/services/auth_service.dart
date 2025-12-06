@@ -18,12 +18,15 @@ class AuthService with ChangeNotifier {
   UserModel? _user;
   final StreamController<UserModel?> _userController =
       StreamController<UserModel?>.broadcast();
+  late final Future<void> _initialization = _initialize();
 
   Stream<UserModel?> get user => _userController.stream;
 
   AuthService() {
-    _initialize();
+    _initialization;
   }
+
+  Future<void> ensureInitialized() => _initialization;
 
   Future<void> _initialize() async {
     try {
@@ -37,8 +40,6 @@ class AuthService with ChangeNotifier {
           accessToken: '',
         );
         _userController.add(_user);
-        notifyListeners();
-        return;
       }
 
       // Try silent Google sign-in to restore session on app relaunch.
@@ -117,10 +118,14 @@ class AuthService with ChangeNotifier {
   /// Falls back to silent sign-in if needed.
   Future<String?> getAccessToken() async {
     try {
+      await _initialization;
+
       GoogleSignInAccount? account = _googleSignIn.currentUser;
       // Always attempt silent sign-in to refresh an expired token.
       account = await _googleSignIn.signInSilently();
       account ??= _googleSignIn.currentUser;
+      // If we still don't have an account, fall back to an interactive sign-in to get a fresh token.
+      account ??= await _googleSignIn.signIn();
       if (account == null) return null;
 
       final auth = await account.authentication;

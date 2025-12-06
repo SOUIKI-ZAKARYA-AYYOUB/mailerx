@@ -1,27 +1,71 @@
 import 'package:flutter/material.dart';
-import 'services/email_service.dart';
+
+import 'data/databases/app_database.dart';
+import 'data/repositories/email_cache_repository.dart';
+import 'models/email_model.dart';
+import 'service_locator.dart';
 import 'services/ai_service.dart';
+import 'services/email_service.dart';
 
 class EmailProvider with ChangeNotifier {
+  EmailProvider({EmailCacheRepository? cacheRepository})
+      : _cacheRepository =
+            cacheRepository ?? EmailCacheRepository(sl<AppDatabase>());
+
+  final EmailCacheRepository _cacheRepository;
+
   List<Map<String, dynamic>> _emails = [];
   bool _isLoading = false;
+  bool _isFetchingMore = false;
   String? _error;
+  String? _accountEmail;
+  String? _nextPageToken;
+  bool _hasMore = true;
 
   List<Map<String, dynamic>> get emails => _emails;
   bool get isLoading => _isLoading;
+  bool get isFetchingMore => _isFetchingMore;
+  bool get hasMore => _hasMore;
   String? get error => _error;
 
-  Future<void> fetchEmails({
-    String? accessToken,
-    bool append = false,
-    int maxResults = 50,
-  }) async {
+  Future<void> setAccount(String accountEmail) async {
+    if (accountEmail.isEmpty) return;
+    if (accountEmail == _accountEmail) {
+      await _loadCachedEmails();
+      return;
+    }
+    _error = null;
+    _accountEmail = accountEmail;
+    _nextPageToken = null;
+    _hasMore = true;
+    _emails = [];
+    await _loadCachedEmails();
+  }
+
+  Future<void> _loadCachedEmails() async {
+    if (_accountEmail == null) return;
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
     try {
-      _isLoading = !append;
+      final cached =
+          await _cacheRepository.getEmails(_accountEmail!, limit: 200);
+      _emails = cached.map(_mapFromCacheRow).toList();
+    } catch (e) {
+      _error = 'Failed to load cached emails: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> refreshEmails({String? accessToken}) async {
+    if (_accountEmail == null) return;
+    try {
+      _isLoading = true;
       _error = null;
       notifyListeners();
 
-      // If no access token provided, we'll skip fetching
       if (accessToken == null) {
         _isLoading = false;
         notifyListeners();
@@ -29,37 +73,120 @@ class EmailProvider with ChangeNotifier {
       }
 
       final emailService = EmailService(accessToken);
-      final emailList = await emailService.getEmails(
-        maxResults: maxResults,
-      );
+      final result = await emailService.getEmails(maxResults: 20);
+      final mapped = result.emails.map(_mapFromEmail).toList();
 
-      // Convert EmailModel to Map<String, dynamic> for compatibility
-      final fetched = emailList.map((email) {
-        return {
-          'id': email.id,
-          'from': email.sender,
-          'subject': email.subject,
-          'snippet': email.snippet,
-          'date': email.dateFormatted,
-          'unread': !email.isRead,
-        };
-      }).toList();
+      _nextPageToken = result.nextPageToken;
+      _hasMore = _nextPageToken != null;
 
-      if (append) {
-        final existingIds = _emails.map((e) => e['id']).toSet();
-        final newOnes =
-            fetched.where((e) => !existingIds.contains(e['id'])).toList();
-        _emails = [...newOnes, ..._emails];
-      } else {
-        _emails = fetched;
-      }
+      _emails = _mergeEmails(mapped, _emails);
+      await _cacheRepository.upsertEmails(_accountEmail!, result.emails);
     } catch (error) {
       _error = 'Failed to fetch emails: $error';
-      print('Error fetching emails: $error');
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<void> fetchMore({String? accessToken}) async {
+    if (_accountEmail == null || _isFetchingMore) {
+      return;
+    }
+    try {
+      _isFetchingMore = true;
+      _error = null;
+      notifyListeners();
+
+      if (accessToken == null) {
+        _isFetchingMore = false;
+        notifyListeners();
+        return;
+      }
+
+      // If we don't yet have a page token (e.g., after app relaunch from cache),
+      // refresh the first page to obtain one before attempting pagination.
+      if (_nextPageToken == null) {
+        await refreshEmails(accessToken: accessToken);
+        _isFetchingMore = false;
+        notifyListeners();
+        return;
+      }
+
+      final emailService = EmailService(accessToken);
+      final result = await emailService.getEmails(
+        maxResults: 20,
+        pageToken: _nextPageToken,
+      );
+
+      _nextPageToken = result.nextPageToken;
+      _hasMore = _nextPageToken != null;
+
+      final mapped = result.emails.map(_mapFromEmail).toList();
+      _emails = _mergeEmails(_emails, mapped);
+      await _cacheRepository.upsertEmails(_accountEmail!, result.emails);
+    } catch (error) {
+      _error = 'Failed to load more emails: $error';
+    } finally {
+      _isFetchingMore = false;
+      notifyListeners();
+    }
+  }
+
+  Map<String, dynamic> _mapFromEmail(EmailModel email) {
+    return {
+      'id': email.id,
+      'from': email.sender,
+      'senderEmail': email.senderEmail,
+      'subject': email.subject,
+      'snippet': email.snippet,
+      'date': email.dateFormatted,
+      'timestamp': email.date,
+      'unread': !email.isRead,
+    };
+  }
+
+  Map<String, dynamic> _mapFromCacheRow(Map<String, dynamic> row) {
+    final timestamp = DateTime.tryParse(row['date'] as String? ?? '');
+    final email = EmailModel(
+      id: row['id'] as String? ?? '',
+      subject: row['subject'] as String? ?? '',
+      sender: row['sender'] as String? ?? '',
+      senderEmail: row['senderEmail'] as String? ?? '',
+      snippet: row['snippet'] as String? ?? '',
+      date: timestamp ?? DateTime.now(),
+      isRead: (row['unread'] as int? ?? 0) == 0,
+    );
+    return _mapFromEmail(email);
+  }
+
+  List<Map<String, dynamic>> _mergeEmails(
+    List<Map<String, dynamic>> primary,
+    List<Map<String, dynamic>> secondary,
+  ) {
+    final seen = <String>{};
+    final merged = <Map<String, dynamic>>[];
+
+    void addEmails(List<Map<String, dynamic>> source) {
+      for (final email in source) {
+        final id = (email['id'] ?? '').toString();
+        if (id.isEmpty || seen.contains(id)) continue;
+        seen.add(id);
+        merged.add(email);
+      }
+    }
+
+    addEmails(primary);
+    addEmails(secondary);
+
+    merged.sort((a, b) {
+      final aTime = a['timestamp'] as DateTime?;
+      final bTime = b['timestamp'] as DateTime?;
+      if (aTime == null || bTime == null) return 0;
+      return bTime.compareTo(aTime);
+    });
+
+    return merged;
   }
 
   Future<String?> loadEmailBody(String emailId, {String? accessToken}) async {
@@ -117,6 +244,7 @@ class EmailProvider with ChangeNotifier {
   Future<void> sendReply(
     String emailId,
     String replyText, {
+    required String toEmail,
     String? accessToken,
   }) async {
     try {
@@ -125,8 +253,6 @@ class EmailProvider with ChangeNotifier {
       }
 
       final emailService = EmailService(accessToken);
-      // TODO: Get the actual sender email from the email object
-      const toEmail = 'recipient@example.com';
       await emailService.sendThreadedReply(emailId, replyText, toEmail);
     } catch (error) {
       throw Exception('Failed to send reply: $error');
@@ -140,12 +266,18 @@ class EmailProvider with ChangeNotifier {
       final emailService = EmailService(accessToken);
       await emailService.markAsRead(emailId);
 
-      // Update local state
       final index = _emails.indexWhere((e) => e['id'] == emailId);
       if (index != -1) {
         _emails[index]['unread'] = false;
-        notifyListeners();
       }
+      if (_accountEmail != null) {
+        await _cacheRepository.updateReadStatus(
+          accountEmail: _accountEmail!,
+          emailId: emailId,
+          unread: false,
+        );
+      }
+      notifyListeners();
     } catch (error) {
       _error = 'Failed to mark as read: $error';
     }
@@ -158,12 +290,18 @@ class EmailProvider with ChangeNotifier {
       final emailService = EmailService(accessToken);
       await emailService.markAsUnread(emailId);
 
-      // Update local state
       final index = _emails.indexWhere((e) => e['id'] == emailId);
       if (index != -1) {
         _emails[index]['unread'] = true;
-        notifyListeners();
       }
+      if (_accountEmail != null) {
+        await _cacheRepository.updateReadStatus(
+          accountEmail: _accountEmail!,
+          emailId: emailId,
+          unread: true,
+        );
+      }
+      notifyListeners();
     } catch (error) {
       _error = 'Failed to mark as unread: $error';
     }

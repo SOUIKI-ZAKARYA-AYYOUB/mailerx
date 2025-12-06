@@ -5,6 +5,9 @@ import 'landing_page.dart';
 import '../../services/auth_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../logic/cubits/user/user_cubit.dart';
+import '../widgets/landing_page/google_sign_in_button.dart';
+import '../widgets/landing_page/intro_logo.dart';
+import '../widgets/landing_page/intro_title.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -25,8 +28,11 @@ class _AuthPageState extends State<AuthPage> {
 
       if (success && mounted) {
         final userCubit = context.read<UserCubit>();
+        final email = authService.email;
+        if (email == null || email.isEmpty) {
+          throw Exception('Missing email from Google sign-in');
+        }
         final name = authService.displayName ?? 'User';
-        final email = authService.email ?? 'user@example.com';
         await userCubit.loadOrCreate(name: name, email: email);
 
         Navigator.of(
@@ -60,28 +66,9 @@ class _AuthPageState extends State<AuthPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const SizedBox(
-                    width: 120,
-                    height: 120,
-                    child: CircleAvatar(
-                      backgroundColor: Color(0xFF4F46E5),
-                      child: Icon(
-                        Icons.mail_rounded,
-                        color: Colors.white,
-                        size: 60,
-                      ),
-                    ),
-                  ),
+                  const IntroLogo(),
                   const SizedBox(height: 24),
-                  const Text(
-                    'MailerX',
-                    style: TextStyle(
-                      fontSize: 42,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
+                  const IntroTitle(),
                   const SizedBox(height: 12),
                   Text(
                     l10n.appTagline,
@@ -92,32 +79,11 @@ class _AuthPageState extends State<AuthPage> {
                     ),
                   ),
                   const SizedBox(height: 48),
-                  _isLoading
-                      ? const SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Color(0xFF4F46E5),
-                            ),
-                          ),
-                        )
-                      : ElevatedButton.icon(
-                          onPressed: _handleSignIn,
-                          icon: const Icon(Icons.mail),
-                          label: Text(l10n.signinGoogle),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 32,
-                              vertical: 16,
-                            ),
-                            backgroundColor: const Color(0xFF4F46E5),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
+                  GoogleSignInButton(
+                    isLoading: _isLoading,
+                    onPressed: _handleSignIn,
+                    label: l10n.signinGoogle,
+                  ),
                 ],
               ),
             ),

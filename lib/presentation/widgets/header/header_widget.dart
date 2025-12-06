@@ -3,10 +3,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "package:mailerx/logic/cubits/theme/theme_cubit.dart";
 import 'package:mailerx/presentation/themes/app_theme.dart';
 
-Widget buildHeader({
-  required BuildContext context,
-  bool showBackArrow = true,
-}) {
+Widget buildHeader({required BuildContext context, bool showBackArrow = true}) {
   const bgColor = AppTheme.headerColor;
   const textColor = Colors.white;
   const accentColor = Color(0xFF4BC6FB);
@@ -29,20 +26,15 @@ Widget buildHeader({
         Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset(
-              "assets/images/mailerx_logo.png",
-              height: 40,
-            ),
+            Image.asset("assets/images/mailerx_logo.png", height: 40),
             const SizedBox(height: 4),
             Text.rich(
               TextSpan(
                 children: [
                   const TextSpan(text: "Mailer"),
                   TextSpan(
-                    text: " X",
-                    style: const TextStyle(
-                      color: accentColor,
-                    ),
+                    text: "X",
+                    style: const TextStyle(color: accentColor),
                   ),
                 ],
               ),

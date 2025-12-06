@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'email_details_page.dart';
@@ -22,6 +23,10 @@ class _InboxPageState extends State<InboxPage> {
   final TextEditingController _searchController = TextEditingController();
   late EmailProvider _emailProvider;
   late String selectedFilter;
+  bool _hasLoadedInitial = false;
+  bool _isFetching = false;
+  final ScrollController _scrollController = ScrollController();
+  StreamSubscription? _authSub;
   @override
   void initState() {
     super.initState();
@@ -30,37 +35,74 @@ class _InboxPageState extends State<InboxPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadInitialEmails();
     });
+    _scrollController.addListener(_onScroll);
+    _authSub = context.read<AuthService>().user.listen((user) {
+      if (user != null) {
+        _loadInitialEmails(force: true);
+      }
+    });
   }
 
-  Future<void> _loadInitialEmails() async {
-    final authService = context.read<AuthService>();
-    final userCubit = context.read<UserCubit>();
-    final name = authService.displayName ?? 'User';
-    final email = authService.email ?? 'user@example.com';
-    await userCubit.loadOrCreate(name: name, email: email);
-    final token = await authService.getAccessToken();
-    await _emailProvider.fetchEmails(
-      accessToken: token,
-    );
+  Future<void> _loadInitialEmails({bool force = false}) async {
+    if (_isFetching) return;
+    if (_hasLoadedInitial && !force) return;
+    _isFetching = true;
+    try {
+      final authService = context.read<AuthService>();
+      final userCubit = context.read<UserCubit>();
+      await authService.ensureInitialized();
+      final email = authService.email;
+      if (email == null || email.isEmpty) return;
+      final name = authService.displayName ?? 'User';
+      await _emailProvider.setAccount(email);
+      final token = await authService.getAccessToken();
+      if (token != null) {
+        await userCubit.loadOrCreate(name: name, email: email);
+        await _emailProvider.refreshEmails(accessToken: token);
+        _hasLoadedInitial = true;
+      }
+    } finally {
+      _isFetching = false;
+    }
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      _fetchMoreEmails();
+    }
   }
 
   Future<void> _refreshEmails() async {
     final authService = context.read<AuthService>();
     final userCubit = context.read<UserCubit>();
+    await authService.ensureInitialized();
+    final email = authService.email;
+    if (email == null || email.isEmpty) return;
     final name = authService.displayName ?? 'User';
-    final email = authService.email ?? 'user@example.com';
+    await _emailProvider.setAccount(email);
     await userCubit.loadOrCreate(name: name, email: email);
     final token = await authService.getAccessToken();
-    await _emailProvider.fetchEmails(
-      accessToken: token,
-      append: true,
-      maxResults: 20,
-    );
+    if (token != null) {
+      await _emailProvider.refreshEmails(accessToken: token);
+    }
+  }
+
+  Future<void> _fetchMoreEmails() async {
+    if (!_emailProvider.hasMore || _emailProvider.isFetchingMore) return;
+    final authService = context.read<AuthService>();
+    final token = await authService.getAccessToken();
+    await _emailProvider.fetchMore(accessToken: token);
   }
 
   @override
   void dispose() {
+    _authSub?.cancel();
     _searchController.dispose();
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
     super.dispose();
   }
 
@@ -80,13 +122,16 @@ class _InboxPageState extends State<InboxPage> {
   void _openEmail(BuildContext context, Map<String, dynamic> emailData) {
     // Convert map to EmailModel
     final l10n = AppLocalizations.of(context);
+    final timestamp = emailData['timestamp'];
     final email = EmailModel(
       id: emailData['id'] ?? '',
       subject: emailData['subject'] ?? l10n.noSubject,
       sender: emailData['from'] ?? l10n.unknownSender,
-      senderEmail: emailData['from'] ?? 'unknown@example.com',
+      senderEmail: emailData['senderEmail'] ??
+          emailData['from'] ??
+          'unknown@example.com',
       snippet: emailData['snippet'] ?? '',
-      date: DateTime.now(),
+      date: timestamp is DateTime ? timestamp : DateTime.now(),
       isRead: !(emailData['unread'] == true),
     );
     Navigator.of(
@@ -147,10 +192,11 @@ class _InboxPageState extends State<InboxPage> {
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: _refreshEmails,
-                    child: emailProvider.isLoading
+                    child: emailProvider.isLoading &&
+                            emailProvider.emails.isEmpty
                         ? ListView(
-                            physics:
-                                const AlwaysScrollableScrollPhysics(),
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            controller: _scrollController,
                             children: const [
                               SizedBox(height: 200),
                               Center(child: CircularProgressIndicator()),
@@ -158,8 +204,8 @@ class _InboxPageState extends State<InboxPage> {
                           )
                         : filteredEmails.isEmpty
                         ? ListView(
-                            physics:
-                                const AlwaysScrollableScrollPhysics(),
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            controller: _scrollController,
                             children: [
                               SizedBox(
                                 height:
@@ -188,10 +234,19 @@ class _InboxPageState extends State<InboxPage> {
                             ],
                           )
                         : ListView.builder(
-                            physics:
-                                const AlwaysScrollableScrollPhysics(),
-                            itemCount: filteredEmails.length,
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            controller: _scrollController,
+                            itemCount: filteredEmails.length +
+                                (emailProvider.isFetchingMore ? 1 : 0),
                             itemBuilder: (context, index) {
+                              if (index >= filteredEmails.length) {
+                                return const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 16),
+                                  child: Center(
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                );
+                              }
                               final email = filteredEmails[index];
                               return Padding(
                                 padding: const EdgeInsets.symmetric(

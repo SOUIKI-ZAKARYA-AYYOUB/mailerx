@@ -88,8 +88,14 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     final l10n = AppLocalizations.of(context);
     final userCubit = context.read<UserCubit>();
     final auth = context.read<AuthService>();
+    final email = auth.email;
+    if (email == null || email.isEmpty) {
+      setState(() {
+        _aiResult = l10n.signInFailed;
+      });
+      return;
+    }
     final name = auth.displayName ?? 'User';
-    final email = auth.email ?? 'user@example.com';
     // Always ensure user is loaded/created before usage checks.
     await userCubit.loadOrCreate(name: name, email: email);
     final AiTool tool = (label == l10n.actionTranslate ||
@@ -177,18 +183,47 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     return cleaned;
   }
 
+  String? _extractEmailAddress(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final match = RegExp('[\\w.+-]+@[\\w.-]+\\.[\\w-]+').firstMatch(raw);
+    return match?.group(0);
+  }
+
   Future<void> _sendReply() async {
     final content = _replyController.text.trim();
     if (content.isEmpty) return;
     final provider = context.read<EmailProvider>();
     final auth = context.read<AuthService>();
+    final toEmail = _extractEmailAddress(widget.email.senderEmail) ??
+        _extractEmailAddress(widget.email.sender) ??
+        widget.email.senderEmail.trim();
+
+    if (toEmail.isEmpty ||
+        !toEmail.contains('@') ||
+        toEmail.toLowerCase() == 'unknown@example.com' ||
+        toEmail.toLowerCase().endsWith('@example.com')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.failedToSend('Recipient email address not found'),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
     setState(() => _isSending = true);
     try {
+      final token = await auth.getAccessToken();
+      if (token == null) {
+        throw Exception('Please sign in again to send replies.');
+      }
       await provider.sendReply(
         widget.email.id,
         content,
-        accessToken: auth.currentUser?.accessToken,
+        toEmail: toEmail,
+        accessToken: token,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -10,19 +10,16 @@ class UserRepository {
 
   static const _table = 'users';
 
-  Future<LocalUser?> getUser() async {
-    final db = await _appDatabase.database;
-    final res = await db.query(_table, limit: 1);
-    if (res.isEmpty) return null;
-    var user = LocalUser.fromMap(res.first);
-
-    // Backfill defaults if limits are missing/zero.
+  Future<LocalUser?> _hydrateUser(Map<String, dynamic> data) async {
+    var user = LocalUser.fromMap(data);
     bool needsUpdate = false;
+
     if (user.translationLimit == 0 ||
         user.replyLimit == 0 ||
         user.summaryLimit == 0) {
       user = user.copyWith(
-        translationLimit: user.translationLimit == 0 ? 10 : user.translationLimit,
+        translationLimit:
+            user.translationLimit == 0 ? 10 : user.translationLimit,
         replyLimit: user.replyLimit == 0 ? 10 : user.replyLimit,
         summaryLimit: user.summaryLimit == 0 ? 10 : user.summaryLimit,
       );
@@ -38,6 +35,25 @@ class UserRepository {
       await updateUser(user);
     }
     return user;
+  }
+
+  Future<LocalUser?> getUser() async {
+    final db = await _appDatabase.database;
+    final res = await db.query(_table, limit: 1);
+    if (res.isEmpty) return null;
+    return _hydrateUser(res.first);
+  }
+
+  Future<LocalUser?> getUserByEmail(String email) async {
+    final db = await _appDatabase.database;
+    final res = await db.query(
+      _table,
+      where: 'email = ?',
+      whereArgs: [email],
+      limit: 1,
+    );
+    if (res.isEmpty) return null;
+    return _hydrateUser(res.first);
   }
 
   Future<LocalUser> createUser(LocalUser user) async {

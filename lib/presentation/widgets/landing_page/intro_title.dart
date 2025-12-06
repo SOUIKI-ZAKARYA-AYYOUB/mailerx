@@ -10,10 +10,8 @@ class IntroTitle extends StatelessWidget {
         children: [
           TextSpan(text: 'Mailer'),
           TextSpan(
-            text: ' X',
-            style: TextStyle(
-              color: Color.fromARGB(255, 75, 198, 251),
-            ),
+            text: 'X',
+            style: TextStyle(color: Color.fromARGB(255, 75, 198, 251)),
           ),
         ],
       ),

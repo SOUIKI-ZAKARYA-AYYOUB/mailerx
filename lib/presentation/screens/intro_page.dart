@@ -4,6 +4,8 @@ import 'landing_page.dart';
 import 'inbox_page.dart';
 import '../../services/auth_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../widgets/landing_page/intro_logo.dart';
+import '../widgets/landing_page/intro_title.dart';
 
 class IntroPage extends StatefulWidget {
   const IntroPage({super.key});
@@ -46,25 +48,31 @@ class _IntroPageState extends State<IntroPage>
 
   void _navigateBasedOnAuth() {
     final authService = context.read<AuthService>();
-    if (authService.isAuthenticated) {
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const InboxPage(),
-          transitionDuration: const Duration(milliseconds: 800),
-          transitionsBuilder: (_, animation, __, child) =>
-              FadeTransition(opacity: animation, child: child),
-        ),
-      );
-    } else {
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const LandingPage(index: 0),
-          transitionDuration: const Duration(milliseconds: 800),
-          transitionsBuilder: (_, animation, __, child) =>
-              FadeTransition(opacity: animation, child: child),
-        ),
-      );
-    }
+    () async {
+      await authService.ensureInitialized();
+      if (!mounted) return;
+
+      final isAuthed = authService.isAuthenticated;
+      if (isAuthed) {
+        Navigator.of(context).pushReplacement(
+          PageRouteBuilder(
+            pageBuilder: (_, __, ___) => const InboxPage(),
+            transitionDuration: const Duration(milliseconds: 800),
+            transitionsBuilder: (_, animation, __, child) =>
+                FadeTransition(opacity: animation, child: child),
+          ),
+        );
+      } else {
+        Navigator.of(context).pushReplacement(
+          PageRouteBuilder(
+            pageBuilder: (_, __, ___) => const LandingPage(index: 0),
+            transitionDuration: const Duration(milliseconds: 800),
+            transitionsBuilder: (_, animation, __, child) =>
+                FadeTransition(opacity: animation, child: child),
+          ),
+        );
+      }
+    }();
   }
 
   @override
@@ -88,18 +96,7 @@ class _IntroPageState extends State<IntroPage>
                 builder: (context, child) {
                   return Opacity(
                     opacity: _logoOpacity.value,
-                    child: const SizedBox(
-                      width: 120,
-                      height: 120,
-                      child: CircleAvatar(
-                        backgroundColor: Color(0xFF4F46E5),
-                        child: Icon(
-                          Icons.mail_rounded,
-                          color: Colors.white,
-                          size: 60,
-                        ),
-                      ),
-                    ),
+                    child: const IntroLogo(),
                   );
                 },
               ),
@@ -109,15 +106,7 @@ class _IntroPageState extends State<IntroPage>
                 builder: (context, child) {
                   return Opacity(
                     opacity: _titleOpacity.value,
-                    child: const Text(
-                      'MailerX',
-                      style: TextStyle(
-                        fontSize: 42,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
+                    child: const IntroTitle(),
                   );
                 },
               ),
