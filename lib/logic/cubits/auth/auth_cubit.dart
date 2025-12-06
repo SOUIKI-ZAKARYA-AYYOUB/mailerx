@@ -1,16 +1,37 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../services/auth_service.dart';
+
 part 'auth_state.dart';
 
 class AuthCubit extends Cubit<AuthState> {
-  AuthCubit() : super(const AuthState());
+  final AuthService _authService;
+
+  AuthCubit(this._authService) : super(const AuthState());
 
   Future<void> signInWithGoogle() async {
-    emit(state.copyWith(status: AuthStatus.loading));
+    emit(state.copyWith(status: AuthStatus.loading, error: null));
+    try {
+      final success = await _authService.signInWithGoogle();
+      if (success) {
+        emit(state.copyWith(status: AuthStatus.success));
+      } else {
+        emit(
+          state.copyWith(
+            status: AuthStatus.failure,
+            error: 'Google sign-in failed',
+          ),
+        );
+      }
+    } catch (e) {
+      emit(
+        state.copyWith(
+          status: AuthStatus.failure,
+          error: e.toString(),
+        ),
+      );
+    }
 
-    // TODO: replace with real Google sign-in
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    emit(state.copyWith(status: AuthStatus.success));
+    emit(state.copyWith(status: AuthStatus.initial));
   }
 }

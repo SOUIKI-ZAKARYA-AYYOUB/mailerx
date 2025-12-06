@@ -12,6 +12,7 @@ import 'locale/locale_provider.dart';
 import 'l10n/app_localizations.dart';
 import 'service_locator.dart';
 import 'logic/cubits/user/user_cubit.dart';
+import 'logic/cubits/auth/auth_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +35,9 @@ class MailerXApp extends StatelessWidget {
       child: MultiBlocProvider(
         providers: [
           BlocProvider(create: (_) => ThemeCubit()),
+          BlocProvider(
+            create: (context) => AuthCubit(context.read<AuthService>()),
+          ),
           BlocProvider(create: (_) => UserCubit(sl())),
         ],
         child: Builder(
