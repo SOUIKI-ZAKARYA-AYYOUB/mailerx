@@ -3,9 +3,10 @@ import 'package:http/http.dart' as http;
 
 class AIService {
   static const String _token =
-      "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";
+      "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";
   static const String _endpoint = "https://models.github.ai/inference";
-  static const String _model = "openai/gpt-4.1-mini"; // faster, good for replies
+  static const String _model =
+      "openai/gpt-4.1-mini"; // faster, good for replies
 
   // Supported languages for translation
   static const List<String> supportedLanguages = [
@@ -93,7 +94,8 @@ $truncatedContent''';
         print('⚠️ Language detection failed, using English as default: $e');
       }
 
-      final prompt = '''
+      final prompt =
+          '''
 You are an email assistant. Write a concise, context-aware reply in $detectedLanguage that matches the sender's tone.
 Rules:
 - Stay factual; do not invent details.

@@ -167,7 +167,7 @@ InboxPage (Email list)
 
 Add to your environment or update in code:
 - Google OAuth Client ID: `616740879131-t3puhogsn2nvlvsutpvelaqqdqdn1bop.apps.googleusercontent.com`
-- GitHub AI API Token: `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`
+- GitHub AI API Token: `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`
 - Backend URL: `http://localhost:4000` (if backend needed)
 
 ## Next Steps (Optional Enhancements)
