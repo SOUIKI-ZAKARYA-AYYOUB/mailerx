@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import 'email_details_page.dart';
 import 'profile_page.dart';
 import '../../email_provider.dart';
-import '../../services/auth_service.dart';
-import '../../models/email_model.dart';
+import '../../logic/services/auth_service.dart';
+import '../../data/models/email_model.dart';
 import '../widgets/header/header_widget.dart';
 import '../widgets/inbox/filter_buttons.dart';
 import '../widgets/inbox/search_bar_widget.dart';
@@ -127,7 +127,8 @@ class _InboxPageState extends State<InboxPage> {
       id: emailData['id'] ?? '',
       subject: emailData['subject'] ?? l10n.noSubject,
       sender: emailData['from'] ?? l10n.unknownSender,
-      senderEmail: emailData['senderEmail'] ??
+      senderEmail:
+          emailData['senderEmail'] ??
           emailData['from'] ??
           'unknown@example.com',
       snippet: emailData['snippet'] ?? '',
@@ -143,9 +144,10 @@ class _InboxPageState extends State<InboxPage> {
       final authService = context.read<AuthService>();
       final token = await authService.getAccessToken();
       if (token != null && email.id.isNotEmpty) {
-        await context
-            .read<EmailProvider>()
-            .markAsRead(email.id, accessToken: token);
+        await context.read<EmailProvider>().markAsRead(
+          email.id,
+          accessToken: token,
+        );
       }
     }();
   }
@@ -192,8 +194,8 @@ class _InboxPageState extends State<InboxPage> {
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: _refreshEmails,
-                    child: emailProvider.isLoading &&
-                            emailProvider.emails.isEmpty
+                    child:
+                        emailProvider.isLoading && emailProvider.emails.isEmpty
                         ? ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
                             controller: _scrollController,
@@ -236,7 +238,8 @@ class _InboxPageState extends State<InboxPage> {
                         : ListView.builder(
                             physics: const AlwaysScrollableScrollPhysics(),
                             controller: _scrollController,
-                            itemCount: filteredEmails.length +
+                            itemCount:
+                                filteredEmails.length +
                                 (emailProvider.isFetchingMore ? 1 : 0),
                             itemBuilder: (context, index) {
                               if (index >= filteredEmails.length) {
@@ -273,8 +276,7 @@ class _InboxPageState extends State<InboxPage> {
                                       children: [
                                         const SizedBox(height: 4),
                                         Text(
-                                          email['subject'] ??
-                                              l10n.noSubject,
+                                          email['subject'] ?? l10n.noSubject,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(

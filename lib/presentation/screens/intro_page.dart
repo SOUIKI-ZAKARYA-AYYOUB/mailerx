@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'landing_page.dart';
 import 'inbox_page.dart';
-import '../../services/auth_service.dart';
+import '../../logic/services/auth_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/landing_page/intro_logo.dart';
 import '../widgets/landing_page/intro_title.dart';

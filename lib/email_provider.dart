@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'data/databases/app_database.dart';
 import 'data/repositories/email_cache_repository.dart';
-import 'models/email_model.dart';
+import 'data/models/email_model.dart';
 import 'service_locator.dart';
-import 'services/ai_service.dart';
-import 'services/email_service.dart';
+import 'logic/services/ai_service.dart';
+import 'logic/services/email_service.dart';
 
 class EmailProvider with ChangeNotifier {
   EmailProvider({EmailCacheRepository? cacheRepository})
-      : _cacheRepository =
-            cacheRepository ?? EmailCacheRepository(sl<AppDatabase>());
+    : _cacheRepository =
+          cacheRepository ?? EmailCacheRepository(sl<AppDatabase>());
 
   final EmailCacheRepository _cacheRepository;
 
@@ -48,8 +48,10 @@ class EmailProvider with ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final cached =
-          await _cacheRepository.getEmails(_accountEmail!, limit: 200);
+      final cached = await _cacheRepository.getEmails(
+        _accountEmail!,
+        limit: 200,
+      );
       _emails = cached.map(_mapFromCacheRow).toList();
     } catch (e) {
       _error = 'Failed to load cached emails: $e';

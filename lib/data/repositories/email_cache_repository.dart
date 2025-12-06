@@ -1,7 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../databases/app_database.dart';
-import '../../models/email_model.dart';
+import '../models/email_model.dart';
 
 class EmailCacheRepository {
   EmailCacheRepository(this._appDatabase);
@@ -17,20 +17,16 @@ class EmailCacheRepository {
     final db = await _appDatabase.database;
     final batch = db.batch();
     for (final email in emails) {
-      batch.insert(
-        _table,
-        {
-          'id': email.id,
-          'accountEmail': accountEmail,
-          'sender': email.sender,
-          'senderEmail': email.senderEmail,
-          'subject': email.subject,
-          'snippet': email.snippet,
-          'date': email.date.toIso8601String(),
-          'unread': email.isRead ? 0 : 1,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      batch.insert(_table, {
+        'id': email.id,
+        'accountEmail': accountEmail,
+        'sender': email.sender,
+        'senderEmail': email.senderEmail,
+        'subject': email.subject,
+        'snippet': email.snippet,
+        'date': email.date.toIso8601String(),
+        'unread': email.isRead ? 0 : 1,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
     await batch.commit(noResult: true);
   }

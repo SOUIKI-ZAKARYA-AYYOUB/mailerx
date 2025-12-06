@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
-import '../models/email_model.dart';
+import '../../data/models/email_model.dart';
 import 'package:googleapis/gmail/v1.dart';
 import 'package:http/http.dart' as http;
 

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'config/oauth_config.dart';
-import 'models/user_model.dart';
+import 'data/models/user_model.dart';
 
 class AuthProvider with ChangeNotifier {
   final GoogleSignIn _googleSignIn = GoogleSignIn(

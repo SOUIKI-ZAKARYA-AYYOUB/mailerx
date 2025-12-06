@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../services/auth_service.dart';
+import '../../services/auth_service.dart';
 
 part 'auth_state.dart';
 
@@ -24,12 +24,7 @@ class AuthCubit extends Cubit<AuthState> {
         );
       }
     } catch (e) {
-      emit(
-        state.copyWith(
-          status: AuthStatus.failure,
-          error: e.toString(),
-        ),
-      );
+      emit(state.copyWith(status: AuthStatus.failure, error: e.toString()));
     }
 
     emit(state.copyWith(status: AuthStatus.initial));

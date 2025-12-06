@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import 'inbox_page.dart';
 import 'landing_page.dart';
-import '../../services/auth_service.dart';
+import '../../logic/services/auth_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../logic/cubits/auth/auth_cubit.dart';
 import '../../logic/cubits/user/user_cubit.dart';
@@ -26,18 +26,18 @@ class _AuthPageState extends State<AuthPage> {
 
     final email = authService.email;
     if (email == null || email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.signInFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.signInFailed)));
       return;
     }
     final name = authService.displayName ?? 'User';
     await userCubit.loadOrCreate(name: name, email: email);
 
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const InboxPage()),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const InboxPage()));
   }
 
   @override
@@ -53,9 +53,9 @@ class _AuthPageState extends State<AuthPage> {
             } else if (state.status == AuthStatus.failure &&
                 state.error != null) {
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(state.error!)),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(state.error!)));
             }
           },
           builder: (context, state) {
@@ -83,7 +83,8 @@ class _AuthPageState extends State<AuthPage> {
                         isLoading: isLoading,
                         onPressed: isLoading
                             ? null
-                            : () => context.read<AuthCubit>().signInWithGoogle(),
+                            : () =>
+                                  context.read<AuthCubit>().signInWithGoogle(),
                         label: l10n.signinGoogle,
                       ),
                     ],

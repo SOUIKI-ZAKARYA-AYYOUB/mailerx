@@ -5,7 +5,7 @@ import 'package:mailerx/presentation/screens/intro_page.dart';
 import 'package:mailerx/presentation/themes/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'services/auth_service.dart';
+import 'logic/services/auth_service.dart';
 import 'email_provider.dart';
 import 'logic/cubits/theme/theme_cubit.dart';
 import 'locale/locale_provider.dart';

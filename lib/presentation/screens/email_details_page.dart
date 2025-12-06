@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mailerx/email_provider.dart';
-import 'package:mailerx/models/email_model.dart';
-import 'package:mailerx/services/auth_service.dart';
+import 'package:mailerx/data/models/email_model.dart';
+import 'package:mailerx/logic/services/auth_service.dart';
 import 'package:mailerx/presentation/widgets/email/email_action_buttons.dart';
 import 'package:mailerx/presentation/widgets/header/header_widget.dart';
 import 'package:provider/provider.dart';
@@ -98,12 +98,12 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     final name = auth.displayName ?? 'User';
     // Always ensure user is loaded/created before usage checks.
     await userCubit.loadOrCreate(name: name, email: email);
-    final AiTool tool = (label == l10n.actionTranslate ||
-            label == l10n.actionTranslateSummary)
+    final AiTool tool =
+        (label == l10n.actionTranslate || label == l10n.actionTranslateSummary)
         ? AiTool.translate
         : label == l10n.actionReply
-            ? AiTool.reply
-            : AiTool.summarize;
+        ? AiTool.reply
+        : AiTool.summarize;
 
     // Block if over limit
     if (!userCubit.canUseAI(tool)) {
@@ -194,7 +194,8 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     if (content.isEmpty) return;
     final provider = context.read<EmailProvider>();
     final auth = context.read<AuthService>();
-    final toEmail = _extractEmailAddress(widget.email.senderEmail) ??
+    final toEmail =
+        _extractEmailAddress(widget.email.senderEmail) ??
         _extractEmailAddress(widget.email.sender) ??
         widget.email.senderEmail.trim();
 
@@ -204,9 +205,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
         toEmail.toLowerCase().endsWith('@example.com')) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            l10n.failedToSend('Recipient email address not found'),
-          ),
+          content: Text(l10n.failedToSend('Recipient email address not found')),
           backgroundColor: Colors.red,
         ),
       );
@@ -227,10 +226,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.replySent),
-          backgroundColor: Colors.green,
-        ),
+        SnackBar(content: Text(l10n.replySent), backgroundColor: Colors.green),
       );
       _replyController.clear();
       setState(() {});
@@ -525,9 +521,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
   Widget _buildAIResultBox(bool isDark) {
     const goldColor = Color(0xFFFBBF24);
 
-    final bgColor = isDark
-        ? const Color(0xFF020617)
-        : const Color(0xFFF2F6FA);
+    final bgColor = isDark ? const Color(0xFF020617) : const Color(0xFFF2F6FA);
 
     final borderColor = isDark
         ? Colors.white.withOpacity(0.12)

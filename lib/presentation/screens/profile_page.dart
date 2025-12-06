@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'auth_page.dart';
-import '../../services/auth_service.dart';
+import '../../logic/services/auth_service.dart';
 import '../widgets/header/header_widget.dart';
 
 import '../widgets/profile/profile_header.dart';
@@ -95,9 +95,9 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Logout failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Logout failed: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoggingOut = false);
@@ -139,7 +139,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                       const SizedBox(height: 24),
                       ToolsSummaryCard(
-                        translationGenerations: user?.translationLimit ??
+                        translationGenerations:
+                            user?.translationLimit ??
                             widget.translationGenerations,
                         replyGenerations:
                             user?.replyLimit ?? widget.replyGenerations,
