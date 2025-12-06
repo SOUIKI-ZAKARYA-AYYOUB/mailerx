@@ -1,10 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:mailerx/logic/cubits/email_detail/email_detail_cubit.dart';
 import 'package:mailerx/presentation/widgets/email/email_action_buttons.dart';
 import '../../../l10n/app_localizations.dart';
 
+enum EmailAction { none, summarize, reply }
+
+class EmailAiState {
+  final EmailAction activeAction;
+  final String selectedLanguage;
+
+  const EmailAiState({
+    this.activeAction = EmailAction.none,
+    this.selectedLanguage = 'English',
+  });
+}
+
 class EmailAiActionsRow extends StatelessWidget {
-  final EmailDetailState state;
+  final EmailAiState state;
   final ValueChanged<EmailAction> onActionSelected;
   final ValueChanged<String> onLanguageSelected;
 

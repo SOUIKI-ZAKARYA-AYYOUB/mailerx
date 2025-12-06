@@ -204,7 +204,6 @@ Add to your environment or update in code:
 - ✅ `lib/services/auth_service.dart` - Google authentication
 - ✅ `lib/services/email_service.dart` - Gmail API integration
 - ✅ `lib/services/ai_service.dart` - AI features (summarize, translate, reply)
-- ✅ `lib/services/google_auth_client.dart` - OAuth bearer token client
 - ✅ `lib/models/email_model.dart` - Email data structure
 - ✅ `lib/models/user_model.dart` - User data structure
 - ✅ `pubspec.yaml` - Dependencies
