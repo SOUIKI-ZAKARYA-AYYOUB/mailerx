@@ -78,48 +78,57 @@ class _LandingViewState extends State<_LandingView> {
 
             final isLastPage = state.currentPage == state.pages.length - 1;
 
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const SizedBox(height: 20),
-                Expanded(
-                  child: PageView.builder(
-                    controller: _pageController,
-                    onPageChanged:
-                        context.read<LandingCubit>().onPageChanged,
-                    itemCount: state.pages.length,
-                    itemBuilder: (_, index) => LandingPageContent(
-                      page: state.pages[index],
-                      localizedTitle:
-                          index < l10n.landingTitles.length
-                              ? l10n.landingTitles[index]
-                              : null,
-                      localizedDescription:
-                          index < l10n.landingDescriptions.length
-                              ? l10n.landingDescriptions[index]
-                              : null,
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompact = constraints.maxHeight < 700;
+                final topSpacing = isCompact ? 8.0 : 20.0;
+                final bottomPadding = isCompact ? 12.0 : 20.0;
+                final betweenSpacing = isCompact ? 12.0 : 20.0;
+
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    SizedBox(height: topSpacing),
+                    Expanded(
+                      child: PageView.builder(
+                        controller: _pageController,
+                        onPageChanged:
+                            context.read<LandingCubit>().onPageChanged,
+                        itemCount: state.pages.length,
+                        itemBuilder: (_, index) => LandingPageContent(
+                          page: state.pages[index],
+                          localizedTitle:
+                              index < l10n.landingTitles.length
+                                  ? l10n.landingTitles[index]
+                                  : null,
+                          localizedDescription:
+                              index < l10n.landingDescriptions.length
+                                  ? l10n.landingDescriptions[index]
+                                  : null,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Column(
-                    children: [
-                      LandingDots(
-                        count: state.pages.length,
-                        currentIndex: state.currentPage,
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: bottomPadding),
+                      child: Column(
+                        children: [
+                          LandingDots(
+                            count: state.pages.length,
+                            currentIndex: state.currentPage,
+                          ),
+                          SizedBox(height: betweenSpacing),
+                          LandingNextButton(
+                            isLastPage: isLastPage,
+                            onPressed: () => _handleNext(context, state),
+                            nextLabel: l10n.next,
+                            getStartedLabel: l10n.getStarted,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 20),
-                      LandingNextButton(
-                        isLastPage: isLastPage,
-                        onPressed: () => _handleNext(context, state),
-                        nextLabel: l10n.next,
-                        getStartedLabel: l10n.getStarted,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                    ),
+                  ],
+                );
+              },
             );
           },
         ),

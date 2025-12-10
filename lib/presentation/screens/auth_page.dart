@@ -62,33 +62,59 @@ class _AuthPageState extends State<AuthPage> {
             final isLoading = state.status == AuthStatus.loading;
             return Stack(
               children: [
-                Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const IntroLogo(),
-                      const SizedBox(height: 24),
-                      const IntroTitle(),
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.appTagline,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey,
-                          letterSpacing: 0.5,
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isCompact = constraints.maxHeight < 650;
+                    final verticalPadding = isCompact ? 20.0 : 32.0;
+                    final spacing = isCompact ? 16.0 : 24.0;
+                    final taglineSpacing = isCompact ? 8.0 : 12.0;
+                    final taglineSize = isCompact ? 13.0 : 14.0;
+                    final buttonSpacing = isCompact ? 32.0 : 48.0;
+
+                    return SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        24,
+                        verticalPadding,
+                        24,
+                        verticalPadding,
+                      ),
+                      child: ConstrainedBox(
+                        constraints:
+                            BoxConstraints(minHeight: constraints.maxHeight),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const IntroLogo(),
+                              SizedBox(height: spacing),
+                              const IntroTitle(),
+                              SizedBox(height: taglineSpacing),
+                              Text(
+                                l10n.appTagline,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: taglineSize,
+                                  color: Colors.grey,
+                                  letterSpacing: 0.5,
+                                  height: 1.4,
+                                ),
+                              ),
+                              SizedBox(height: buttonSpacing),
+                              GoogleSignInButton(
+                                isLoading: isLoading,
+                                onPressed: isLoading
+                                    ? null
+                                    : () => context
+                                        .read<AuthCubit>()
+                                        .signInWithGoogle(),
+                                label: l10n.signinGoogle,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 48),
-                      GoogleSignInButton(
-                        isLoading: isLoading,
-                        onPressed: isLoading
-                            ? null
-                            : () =>
-                                  context.read<AuthCubit>().signInWithGoogle(),
-                        label: l10n.signinGoogle,
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
                 Positioned(
                   top: 16,

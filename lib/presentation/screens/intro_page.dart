@@ -87,48 +87,69 @@ class _IntroPageState extends State<IntroPage>
     return Scaffold(
       backgroundColor: const Color(0xFF1E2A36),
       body: SafeArea(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedBuilder(
-                animation: _logoOpacity,
-                builder: (context, child) {
-                  return Opacity(
-                    opacity: _logoOpacity.value,
-                    child: const IntroLogo(),
-                  );
-                },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxHeight < 640;
+            final topPadding = isCompact ? 16.0 : 32.0;
+            final spacing = isCompact ? 16.0 : 24.0;
+            final taglineSpacing = isCompact ? 8.0 : 12.0;
+            final taglineSize = isCompact ? 13.0 : 14.0;
+
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: 24,
+                vertical: topPadding,
               ),
-              const SizedBox(height: 24),
-              AnimatedBuilder(
-                animation: _titleOpacity,
-                builder: (context, child) {
-                  return Opacity(
-                    opacity: _titleOpacity.value,
-                    child: const IntroTitle(),
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-              AnimatedBuilder(
-                animation: _titleOpacity,
-                builder: (context, child) {
-                  return Opacity(
-                    opacity: _titleOpacity.value * 0.7,
-                    child: Text(
-                      l10n.appTagline,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey,
-                        letterSpacing: 0.5,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedBuilder(
+                        animation: _logoOpacity,
+                        builder: (context, child) {
+                          return Opacity(
+                            opacity: _logoOpacity.value,
+                            child: const IntroLogo(),
+                          );
+                        },
                       ),
-                    ),
-                  );
-                },
+                      SizedBox(height: spacing),
+                      AnimatedBuilder(
+                        animation: _titleOpacity,
+                        builder: (context, child) {
+                          return Opacity(
+                            opacity: _titleOpacity.value,
+                            child: const IntroTitle(),
+                          );
+                        },
+                      ),
+                      SizedBox(height: taglineSpacing),
+                      AnimatedBuilder(
+                        animation: _titleOpacity,
+                        builder: (context, child) {
+                          return Opacity(
+                            opacity: _titleOpacity.value * 0.7,
+                            child: Text(
+                              l10n.appTagline,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: taglineSize,
+                                color: Colors.grey,
+                                letterSpacing: 0.5,
+                                height: 1.4,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

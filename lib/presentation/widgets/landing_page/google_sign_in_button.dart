@@ -14,11 +14,15 @@ class GoogleSignInButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final buttonWidth = (screenWidth * 0.8).clamp(230.0, 360.0).toDouble();
+    final buttonHeight = screenWidth < 360 ? 48.0 : 52.0;
+
     return GestureDetector(
       onTap: isLoading ? null : onPressed,
       child: Container(
-        width: 260,
-        height: 52,
+        width: buttonWidth,
+        height: buttonHeight,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(30),

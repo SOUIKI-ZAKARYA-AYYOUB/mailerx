@@ -5,9 +5,12 @@ class IntroTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text.rich(
+    final width = MediaQuery.of(context).size.width;
+    final fontSize = (width * 0.15).clamp(40.0, 62.0).toDouble();
+
+    return Text.rich(
       TextSpan(
-        children: [
+        children: const [
           TextSpan(text: 'Mailer'),
           TextSpan(
             text: 'X',
@@ -15,8 +18,9 @@ class IntroTitle extends StatelessWidget {
           ),
         ],
       ),
+      textAlign: TextAlign.center,
       style: TextStyle(
-        fontSize: 62,
+        fontSize: fontSize,
         fontWeight: FontWeight.bold,
         color: Colors.white,
       ),

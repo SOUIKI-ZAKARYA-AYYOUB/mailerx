@@ -27,6 +27,7 @@ class EmailAiActionsRow extends StatelessWidget {
   });
 
   static const _languages = [
+    {"name": "Kabyle (Algeria)", "code": "kab"},
     {"name": "English", "code": "en"},
     {"name": "Spanish", "code": "es"},
     {"name": "French", "code": "fr"},

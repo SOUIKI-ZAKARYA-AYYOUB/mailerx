@@ -10,6 +10,7 @@ class AIService {
 
   // Supported languages for translation
   static const List<String> supportedLanguages = [
+    'Kabyle (Algeria)',
     'Arabic',
     'French',
     'Spanish',

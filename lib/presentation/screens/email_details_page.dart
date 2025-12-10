@@ -33,6 +33,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
   final ScrollController _scrollController = ScrollController();
 
   final List<Map<String, String>> languages = [
+    {"name": "Kabyle (Algeria)", "code": "kab"},
     {"name": "English", "code": "en"},
     {"name": "Spanish", "code": "es"},
     {"name": "French", "code": "fr"},
