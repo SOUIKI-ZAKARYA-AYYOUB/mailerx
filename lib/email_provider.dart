@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:googleapis/gmail/v1.dart';
 
 import 'data/databases/app_database.dart';
 import 'data/repositories/email_cache_repository.dart';
@@ -21,12 +24,19 @@ class EmailProvider with ChangeNotifier {
   String? _accountEmail;
   String? _nextPageToken;
   bool _hasMore = true;
+  List<Label> _labels = [];
+  List<Map<String, dynamic>> _drafts = [];
+  final Map<String, List<Map<String, dynamic>>> _threadCache = {};
 
   List<Map<String, dynamic>> get emails => _emails;
   bool get isLoading => _isLoading;
   bool get isFetchingMore => _isFetchingMore;
   bool get hasMore => _hasMore;
   String? get error => _error;
+  List<Label> get labels => _labels;
+  List<Map<String, dynamic>> get drafts => _drafts;
+  List<Map<String, dynamic>> thread(String threadId) =>
+      _threadCache[threadId] ?? [];
 
   Future<void> setAccount(String accountEmail) async {
     if (accountEmail.isEmpty) return;
@@ -39,6 +49,9 @@ class EmailProvider with ChangeNotifier {
     _nextPageToken = null;
     _hasMore = true;
     _emails = [];
+    _labels = [];
+    _drafts = [];
+    _threadCache.clear();
     await _loadCachedEmails();
   }
 
@@ -53,6 +66,7 @@ class EmailProvider with ChangeNotifier {
         limit: 200,
       );
       _emails = cached.map(_mapFromCacheRow).toList();
+      _drafts = await _cacheRepository.getDrafts(_accountEmail!);
     } catch (e) {
       _error = 'Failed to load cached emails: $e';
     } finally {
@@ -135,9 +149,341 @@ class EmailProvider with ChangeNotifier {
     }
   }
 
+  Future<void> loadLabels({String? accessToken}) async {
+    if (accessToken == null) return;
+    try {
+      final emailService = EmailService(accessToken);
+      _labels = await emailService.listLabels();
+      notifyListeners();
+    } catch (e) {
+      _error = 'Failed to load labels: $e';
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> loadThread(
+    String threadId, {
+    String? accessToken,
+  }) async {
+    if (_threadCache.containsKey(threadId)) {
+      return _threadCache[threadId]!;
+    }
+    if (accessToken == null) return [];
+    final emailService = EmailService(accessToken);
+    final emails = await emailService.getThreadMessages(threadId);
+    final mapped = emails.map(_mapFromEmail).toList();
+    _threadCache[threadId] = mapped;
+    notifyListeners();
+    return mapped;
+  }
+
+  Future<void> sendNewEmail({
+    required List<String> to,
+    List<String> cc = const [],
+    List<String> bcc = const [],
+    required String subject,
+    required String body,
+    List<EmailAttachment> attachments = const [],
+    String? accessToken,
+  }) async {
+    if (accessToken == null) {
+      throw Exception('Access token required');
+    }
+    final emailService = EmailService(accessToken);
+    await emailService.sendEmail(
+      to: to,
+      cc: cc,
+      bcc: bcc,
+      subject: subject,
+      body: body,
+      attachments: attachments,
+    );
+    await refreshEmails(accessToken: accessToken);
+  }
+
+  Future<void> replyToEmail({
+    required String originalMessageId,
+    required List<String> to,
+    required String subject,
+    required String body,
+    List<EmailAttachment> attachments = const [],
+    String? accessToken,
+    bool replyAll = false,
+  }) async {
+    if (accessToken == null) {
+      throw Exception('Access token required');
+    }
+    final emailService = EmailService(accessToken);
+    await emailService.replyToMessage(
+      originalMessageId: originalMessageId,
+      to: to,
+      subject: subject,
+      body: body,
+      attachments: attachments,
+      replyAll: replyAll,
+    );
+    await refreshEmails(accessToken: accessToken);
+  }
+
+  Future<void> forwardEmail({
+    required String originalMessageId,
+    required List<String> to,
+    required String subject,
+    required String body,
+    List<EmailAttachment> attachments = const [],
+    String? accessToken,
+  }) async {
+    if (accessToken == null) {
+      throw Exception('Access token required');
+    }
+    final emailService = EmailService(accessToken);
+    await emailService.forwardMessage(
+      originalMessageId: originalMessageId,
+      to: to,
+      subject: subject,
+      body: body,
+      attachments: attachments,
+    );
+    await refreshEmails(accessToken: accessToken);
+  }
+
+  Future<int> saveDraft({
+    required String toEmail,
+    String? cc,
+    String? bcc,
+    required String subject,
+    required String body,
+    List<EmailAttachment> attachments = const [],
+  }) async {
+    if (_accountEmail == null) return -1;
+    final jsonAttachments = jsonEncode(
+      attachments
+          .map(
+            (a) => {
+              'path': a.path,
+              'filename': a.filename,
+              'mimeType': a.mimeType,
+            },
+          )
+          .toList(),
+    );
+    final id = await _cacheRepository.upsertDraft(
+      accountEmail: _accountEmail!,
+      toEmail: toEmail,
+      cc: cc,
+      bcc: bcc,
+      subject: subject,
+      body: body,
+      attachmentsJson: jsonAttachments,
+    );
+    _drafts = await _cacheRepository.getDrafts(_accountEmail!);
+    notifyListeners();
+    return id;
+  }
+
+  Future<List<Map<String, dynamic>>> refreshDrafts() async {
+    if (_accountEmail == null) return [];
+    _drafts = await _cacheRepository.getDrafts(_accountEmail!);
+    notifyListeners();
+    return _drafts;
+  }
+
+  Future<void> deleteDraft(int draftId) async {
+    await _cacheRepository.deleteDraft(draftId);
+    if (_accountEmail != null) {
+      _drafts = await _cacheRepository.getDrafts(_accountEmail!);
+      notifyListeners();
+    }
+  }
+
+  Future<void> archiveEmails(
+    List<String> emailIds, {
+    String? accessToken,
+  }) async {
+    if (accessToken == null || _accountEmail == null) return;
+    final service = EmailService(accessToken);
+    await service.bulkModify(emailIds, removeLabels: ['INBOX']);
+    for (final id in emailIds) {
+      final labels = _updateLocalLabelsFor(id, remove: ['INBOX']);
+      if (labels != null) {
+        await _cacheRepository.updateLabels(
+          accountEmail: _accountEmail!,
+          emailId: id,
+          labels: labels,
+        );
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> moveToTrash(
+    List<String> emailIds, {
+    String? accessToken,
+  }) async {
+    if (accessToken == null || _accountEmail == null) return;
+    final service = EmailService(accessToken);
+    for (final id in emailIds) {
+      await service.moveToTrash(id);
+      final labels = _updateLocalLabelsFor(
+        id,
+        add: const ['TRASH'],
+        remove: const ['INBOX'],
+      );
+      _emails.removeWhere((e) => e['id'] == id);
+      if (labels != null) {
+        await _cacheRepository.updateLabels(
+          accountEmail: _accountEmail!,
+          emailId: id,
+          labels: labels,
+        );
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> markAsSpam(
+    List<String> emailIds, {
+    String? accessToken,
+  }) async {
+    if (accessToken == null || _accountEmail == null) return;
+    final service = EmailService(accessToken);
+    for (final id in emailIds) {
+      await service.markSpam(id);
+      final labels = _updateLocalLabelsFor(
+        id,
+        add: const ['SPAM'],
+        remove: const ['INBOX'],
+      );
+      if (labels != null) {
+        await _cacheRepository.updateLabels(
+          accountEmail: _accountEmail!,
+          emailId: id,
+          labels: labels,
+        );
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> toggleStar(String emailId, bool starred,
+      {String? accessToken}) async {
+    if (accessToken == null || _accountEmail == null) return;
+    final service = EmailService(accessToken);
+    await service.toggleStarred(emailId, starred);
+    final labels = _updateLocalLabelsFor(
+      emailId,
+      add: starred ? const ['STARRED'] : null,
+      remove: starred ? null : const ['STARRED'],
+    );
+    if (labels != null) {
+      await _cacheRepository.updateLabels(
+        accountEmail: _accountEmail!,
+        emailId: emailId,
+        labels: labels,
+      );
+    }
+    notifyListeners();
+  }
+
+  Future<void> toggleImportant(
+    String emailId,
+    bool important, {
+    String? accessToken,
+  }) async {
+    if (accessToken == null || _accountEmail == null) return;
+    final service = EmailService(accessToken);
+    await service.toggleImportant(emailId, important);
+    final labels = _updateLocalLabelsFor(
+      emailId,
+      add: important ? const ['IMPORTANT'] : null,
+      remove: important ? null : const ['IMPORTANT'],
+    );
+    if (labels != null) {
+      await _cacheRepository.updateLabels(
+        accountEmail: _accountEmail!,
+        emailId: emailId,
+        labels: labels,
+      );
+    }
+    notifyListeners();
+  }
+
+  Future<void> applyLabels(
+    List<String> emailIds,
+    List<String> labelIds, {
+    String? accessToken,
+  }) async {
+    if (accessToken == null || _accountEmail == null) return;
+    final service = EmailService(accessToken);
+    await service.bulkModify(emailIds, addLabels: labelIds);
+    for (final id in emailIds) {
+      final updated = _updateLocalLabelsFor(id, add: labelIds);
+      if (updated != null) {
+        await _cacheRepository.updateLabels(
+          accountEmail: _accountEmail!,
+          emailId: id,
+          labels: updated,
+        );
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> removeLabels(
+    List<String> emailIds,
+    List<String> labelIds, {
+    String? accessToken,
+  }) async {
+    if (accessToken == null || _accountEmail == null) return;
+    final service = EmailService(accessToken);
+    await service.bulkModify(emailIds, removeLabels: labelIds);
+    for (final id in emailIds) {
+      final updated = _updateLocalLabelsFor(id, remove: labelIds);
+      if (updated != null) {
+        await _cacheRepository.updateLabels(
+          accountEmail: _accountEmail!,
+          emailId: id,
+          labels: updated,
+        );
+      }
+    }
+    notifyListeners();
+  }
+
+  List<String>? _updateLocalLabelsFor(
+    String emailId, {
+    List<String>? add,
+    List<String>? remove,
+    bool? unread,
+  }) {
+    final index = _emails.indexWhere((e) => e['id'] == emailId);
+    if (index == -1) return null;
+    final labels = List<String>.from(_emails[index]['labels'] ?? []);
+    if (add != null) {
+      for (final label in add) {
+        if (!labels.contains(label)) labels.add(label);
+      }
+    }
+    if (remove != null) {
+      labels.removeWhere((element) => remove.contains(element));
+    }
+    if (unread != null) {
+      _emails[index]['unread'] = unread;
+      if (unread) {
+        if (!labels.contains('UNREAD')) labels.add('UNREAD');
+      } else {
+        labels.remove('UNREAD');
+      }
+    }
+    _emails[index]['labels'] = labels;
+    _emails[index]['starred'] = labels.contains('STARRED');
+    _emails[index]['important'] = labels.contains('IMPORTANT');
+    return labels;
+  }
+
   Map<String, dynamic> _mapFromEmail(EmailModel email) {
     return {
       'id': email.id,
+      'threadId': email.threadId,
       'from': email.sender,
       'senderEmail': email.senderEmail,
       'subject': email.subject,
@@ -145,6 +491,10 @@ class EmailProvider with ChangeNotifier {
       'date': email.dateFormatted,
       'timestamp': email.date,
       'unread': !email.isRead,
+      'labels': email.labelIds,
+      'starred': email.isStarred,
+      'important': email.isImportant,
+      'hasAttachments': email.hasAttachments,
     };
   }
 
@@ -152,12 +502,18 @@ class EmailProvider with ChangeNotifier {
     final timestamp = DateTime.tryParse(row['date'] as String? ?? '');
     final email = EmailModel(
       id: row['id'] as String? ?? '',
+      threadId: row['threadId'] as String? ?? '',
       subject: row['subject'] as String? ?? '',
       sender: row['sender'] as String? ?? '',
       senderEmail: row['senderEmail'] as String? ?? '',
       snippet: row['snippet'] as String? ?? '',
       date: timestamp ?? DateTime.now(),
       isRead: (row['unread'] as int? ?? 0) == 0,
+      labelIds: (row['labels'] as String? ?? '')
+          .split(',')
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      hasAttachments: false,
     );
     return _mapFromEmail(email);
   }
@@ -268,15 +624,21 @@ class EmailProvider with ChangeNotifier {
       final emailService = EmailService(accessToken);
       await emailService.markAsRead(emailId);
 
-      final index = _emails.indexWhere((e) => e['id'] == emailId);
-      if (index != -1) {
-        _emails[index]['unread'] = false;
-      }
-      if (_accountEmail != null) {
+      final labels = _updateLocalLabelsFor(
+        emailId,
+        unread: false,
+        remove: const ['UNREAD'],
+      );
+      if (_accountEmail != null && labels != null) {
         await _cacheRepository.updateReadStatus(
           accountEmail: _accountEmail!,
           emailId: emailId,
           unread: false,
+        );
+        await _cacheRepository.updateLabels(
+          accountEmail: _accountEmail!,
+          emailId: emailId,
+          labels: labels,
         );
       }
       notifyListeners();
@@ -292,15 +654,21 @@ class EmailProvider with ChangeNotifier {
       final emailService = EmailService(accessToken);
       await emailService.markAsUnread(emailId);
 
-      final index = _emails.indexWhere((e) => e['id'] == emailId);
-      if (index != -1) {
-        _emails[index]['unread'] = true;
-      }
-      if (_accountEmail != null) {
+      final labels = _updateLocalLabelsFor(
+        emailId,
+        unread: true,
+        add: const ['UNREAD'],
+      );
+      if (_accountEmail != null && labels != null) {
         await _cacheRepository.updateReadStatus(
           accountEmail: _accountEmail!,
           emailId: emailId,
           unread: true,
+        );
+        await _cacheRepository.updateLabels(
+          accountEmail: _accountEmail!,
+          emailId: emailId,
+          labels: labels,
         );
       }
       notifyListeners();

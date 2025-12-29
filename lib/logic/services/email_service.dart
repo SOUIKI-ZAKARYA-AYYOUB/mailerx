@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import '../../data/models/email_model.dart';
 import 'package:googleapis/gmail/v1.dart';
@@ -9,6 +10,18 @@ class EmailFetchResult {
   final String? nextPageToken;
 
   EmailFetchResult({required this.emails, this.nextPageToken});
+}
+
+class EmailAttachment {
+  final String path;
+  final String filename;
+  final String mimeType;
+
+  const EmailAttachment({
+    required this.path,
+    required this.filename,
+    required this.mimeType,
+  });
 }
 
 class GoogleAuthClient extends http.BaseClient {
@@ -50,7 +63,7 @@ class EmailService {
       final messagesResponse = await _gmailApi.users.messages.list(
         'me',
         maxResults: maxResults,
-        q: 'in:inbox', // Only get inbox emails
+        includeSpamTrash: true,
         pageToken: pageToken,
       );
 
@@ -105,12 +118,15 @@ class EmailService {
             emails.add(
               EmailModel(
                 id: message.id ?? 'error',
+                threadId: message.threadId ?? '',
                 subject: 'Error loading email',
                 sender: 'System',
                 senderEmail: '',
                 snippet: 'Could not load this email',
                 date: DateTime.now(),
                 isRead: true,
+                labelIds: message.labelIds ?? const [],
+                hasAttachments: false,
               ),
             );
           }
@@ -143,6 +159,81 @@ class EmailService {
     } catch (e) {
       print('💥 Error fetching emails: $e');
       rethrow;
+    }
+  }
+
+  Future<List<Label>> listLabels() async {
+    final response = await _gmailApi.users.labels.list('me');
+    return response.labels ?? <Label>[];
+  }
+
+  Future<List<EmailModel>> getThreadMessages(String threadId) async {
+    final thread = await _gmailApi.users.threads.get(
+      'me',
+      threadId,
+      format: 'metadata',
+      metadataHeaders: ['Subject', 'From', 'Date'],
+    );
+    final messages = thread.messages ?? [];
+    final mapped = <EmailModel>[];
+    for (final message in messages) {
+      mapped.add(EmailModel.fromGmailApi(_messageToJson(message)));
+    }
+    mapped.sort((a, b) => b.date.compareTo(a.date));
+    return mapped;
+  }
+
+  Future<void> modifyLabels(
+    String messageId, {
+    List<String>? addLabels,
+    List<String>? removeLabels,
+  }) async {
+    final request = ModifyMessageRequest(
+      addLabelIds: addLabels,
+      removeLabelIds: removeLabels,
+    );
+    await _gmailApi.users.messages.modify(request, 'me', messageId);
+  }
+
+  Future<void> bulkModify(
+    List<String> messageIds, {
+    List<String>? addLabels,
+    List<String>? removeLabels,
+  }) async {
+    for (final id in messageIds) {
+      await modifyLabels(id, addLabels: addLabels, removeLabels: removeLabels);
+    }
+  }
+
+  Future<void> archiveMessage(String messageId) async {
+    await modifyLabels(messageId, removeLabels: ['INBOX']);
+  }
+
+  Future<void> moveToTrash(String messageId) async {
+    await _gmailApi.users.messages.trash('me', messageId);
+  }
+
+  Future<void> markSpam(String messageId) async {
+    await modifyLabels(
+      messageId,
+      addLabels: ['SPAM'],
+      removeLabels: ['INBOX'],
+    );
+  }
+
+  Future<void> toggleStarred(String messageId, bool starred) async {
+    if (starred) {
+      await modifyLabels(messageId, addLabels: ['STARRED']);
+    } else {
+      await modifyLabels(messageId, removeLabels: ['STARRED']);
+    }
+  }
+
+  Future<void> toggleImportant(String messageId, bool important) async {
+    if (important) {
+      await modifyLabels(messageId, addLabels: ['IMPORTANT']);
+    } else {
+      await modifyLabels(messageId, removeLabels: ['IMPORTANT']);
     }
   }
 
@@ -217,6 +308,99 @@ class EmailService {
       print('Error fetching email details: $e');
       return {};
     }
+  }
+
+  Future<void> sendEmail({
+    required List<String> to,
+    List<String> cc = const [],
+    List<String> bcc = const [],
+    required String subject,
+    required String body,
+    List<EmailAttachment> attachments = const [],
+    String? threadId,
+    bool isHtml = false,
+    Map<String, String>? extraHeaders,
+  }) async {
+    final raw = await _buildRawEmail(
+      to: to,
+      cc: cc,
+      bcc: bcc,
+      subject: subject,
+      body: body,
+      attachments: attachments,
+      isHtml: isHtml,
+      extraHeaders: extraHeaders,
+    );
+
+    final message = Message()..raw = raw;
+    if (threadId != null && threadId.isNotEmpty) {
+      message.threadId = threadId;
+    }
+    await _gmailApi.users.messages.send(message, 'me');
+  }
+
+  Future<void> replyToMessage({
+    required String originalMessageId,
+    required List<String> to,
+    required String subject,
+    required String body,
+    List<EmailAttachment> attachments = const [],
+    bool replyAll = false,
+  }) async {
+    final original = await _gmailApi.users.messages.get(
+      'me',
+      originalMessageId,
+    );
+    final headers = original.payload?.headers;
+    final messageIdHeader = _headerValue(headers, 'Message-ID');
+    final referencesHeader = _headerValue(headers, 'References');
+
+    final recipients = replyAll
+        ? _collectReplyAllRecipients(original, to)
+        : to;
+
+    final raw = await _buildRawEmail(
+      to: recipients,
+      subject: subject.startsWith('Re:') ? subject : 'Re: $subject',
+      body: body,
+      attachments: attachments,
+      extraHeaders: {
+        if (messageIdHeader != null) 'In-Reply-To': messageIdHeader,
+        if (referencesHeader != null) 'References': referencesHeader,
+      },
+    );
+
+    final message = Message()
+      ..raw = raw
+      ..threadId = original.threadId;
+
+    await _gmailApi.users.messages.send(message, 'me');
+  }
+
+  Future<void> forwardMessage({
+    required String originalMessageId,
+    required List<String> to,
+    required String subject,
+    required String body,
+    List<EmailAttachment> attachments = const [],
+  }) async {
+    final original = await _gmailApi.users.messages.get(
+      'me',
+      originalMessageId,
+      format: 'full',
+    );
+    final originalBody = _extractReadableContent(original);
+    final forwardBody = '$body\n\n---------- Forwarded message ----------\n$originalBody';
+
+    final raw = await _buildRawEmail(
+      to: to,
+      subject: subject.startsWith('Fwd:') ? subject : 'Fwd: $subject',
+      body: forwardBody,
+      attachments: attachments,
+    );
+
+    final message = Message()..raw = raw;
+    await _gmailApi.users.messages.send(message, 'me');
   }
 
   Future<void> markAsRead(String messageId) async {
@@ -420,6 +604,99 @@ class EmailService {
       print('Error cleaning content: $e');
       return content;
     }
+  }
+
+  Future<String> _buildRawEmail({
+    required List<String> to,
+    List<String> cc = const [],
+    List<String> bcc = const [],
+    required String subject,
+    required String body,
+    List<EmailAttachment> attachments = const [],
+    bool isHtml = false,
+    Map<String, String>? extraHeaders,
+  }) async {
+    final boundary =
+        'mailerx-${DateTime.now().millisecondsSinceEpoch}-${Random().nextInt(1 << 32)}';
+    final buffer = StringBuffer();
+
+    buffer.writeln('Content-Type: multipart/mixed; boundary=\"$boundary\"');
+    buffer.writeln('MIME-Version: 1.0');
+    buffer.writeln('Subject: $subject');
+    buffer.writeln('To: ${_formatAddresses(to)}');
+    if (cc.isNotEmpty) buffer.writeln('Cc: ${_formatAddresses(cc)}');
+    if (bcc.isNotEmpty) buffer.writeln('Bcc: ${_formatAddresses(bcc)}');
+    extraHeaders?.forEach((key, value) => buffer.writeln('$key: $value'));
+    buffer.writeln();
+
+    // Body part
+    buffer.writeln('--$boundary');
+    buffer.writeln(
+      'Content-Type: ${isHtml ? 'text/html' : 'text/plain'}; charset=\"utf-8\"',
+    );
+    buffer.writeln('Content-Transfer-Encoding: 7bit');
+    buffer.writeln();
+    buffer.writeln(body);
+    buffer.writeln();
+
+    // Attachments
+    for (final attachment in attachments) {
+      final file = File(attachment.path);
+      if (!await file.exists()) continue;
+      final bytes = await file.readAsBytes();
+      final encoded = base64Encode(bytes);
+      final mimeType = attachment.mimeType.isNotEmpty
+          ? attachment.mimeType
+          : 'application/octet-stream';
+      buffer.writeln('--$boundary');
+      buffer.writeln('Content-Type: $mimeType; name=\"${attachment.filename}\"');
+      buffer.writeln(
+        'Content-Disposition: attachment; filename=\"${attachment.filename}\"',
+      );
+      buffer.writeln('Content-Transfer-Encoding: base64');
+      buffer.writeln();
+      buffer.writeln(encoded);
+      buffer.writeln();
+    }
+
+    buffer.writeln('--$boundary--');
+
+    return base64Url.encode(utf8.encode(buffer.toString()));
+  }
+
+  String _formatAddresses(List<String> addresses) {
+    return addresses.map((a) => a.trim()).where((a) => a.isNotEmpty).join(', ');
+  }
+
+  String? _headerValue(List<MessagePartHeader>? headers, String key) {
+    if (headers == null) return null;
+    for (final header in headers) {
+      if ((header.name ?? '').toLowerCase() == key.toLowerCase()) {
+        return header.value;
+      }
+    }
+    return null;
+  }
+
+  List<String> _collectReplyAllRecipients(
+    Message original,
+    List<String> currentTo,
+  ) {
+    final headers = original.payload?.headers ?? [];
+    final recipients = <String>{...currentTo.map((e) => e.trim())};
+    final toHeader = _headerValue(headers, 'To');
+    final ccHeader = _headerValue(headers, 'Cc');
+
+    void addHeader(String? value) {
+      if (value == null) return;
+      value.split(',').map((e) => e.trim()).forEach((addr) {
+        if (addr.isNotEmpty) recipients.add(addr);
+      });
+    }
+
+    addHeader(toHeader);
+    addHeader(ccHeader);
+    return recipients.toList();
   }
 
   String _decodeBase64(String data) {

@@ -2,21 +2,27 @@ import 'package:intl/intl.dart';
 
 class EmailModel {
   final String id;
+  final String threadId;
   final String subject;
   final String sender;
   final String senderEmail;
   final String snippet;
   final DateTime date;
   final bool isRead;
+  final List<String> labelIds;
+  final bool hasAttachments;
 
   EmailModel({
     required this.id,
+    required this.threadId,
     required this.subject,
     required this.sender,
     required this.senderEmail,
     required this.snippet,
     required this.date,
     required this.isRead,
+    this.labelIds = const [],
+    this.hasAttachments = false,
   });
 
   factory EmailModel.fromGmailApi(Map<String, dynamic> json) {
@@ -70,26 +76,35 @@ class EmailModel {
       final labelIds = List<String>.from(json['labelIds'] ?? []);
       final isRead = !labelIds.contains('UNREAD');
 
+      final threadId = json['threadId']?.toString() ?? '';
+      final hasAttachments = _detectAttachments(json['payload']);
+
       return EmailModel(
         id: json['id'] ?? '',
+        threadId: threadId,
         subject: subject,
         sender: sender,
         senderEmail: senderEmail,
         snippet: json['snippet'] ?? '',
         date: date,
         isRead: isRead,
+        labelIds: labelIds,
+        hasAttachments: hasAttachments,
       );
     } catch (e) {
       print('Error creating EmailModel: $e');
       // Return a basic email model as fallback
       return EmailModel(
         id: json['id'] ?? 'unknown',
+        threadId: json['threadId']?.toString() ?? '',
         subject: 'Failed to load subject',
         sender: 'Unknown Sender',
         senderEmail: '',
         snippet: json['snippet'] ?? 'Failed to load email content',
         date: DateTime.now().toLocal(),
         isRead: true,
+        labelIds: const [],
+        hasAttachments: false,
       );
     }
   }
@@ -154,6 +169,14 @@ class EmailModel {
     return DateFormat('EEE, MMM d, yyyy - HH:mm').format(date);
   }
 
+  bool get isStarred => labelIds.contains('STARRED');
+  bool get isImportant => labelIds.contains('IMPORTANT');
+  bool get inInbox => labelIds.contains('INBOX');
+  bool get inSpam => labelIds.contains('SPAM');
+  bool get inTrash => labelIds.contains('TRASH');
+  bool get isArchived => !inInbox && !inTrash && !inSpam;
+  bool get isDraft => labelIds.contains('DRAFT');
+
   // Rest of the class remains the same...
   static Map<String, String> _extractHeadersFromMessage(
     Map<String, dynamic> json,
@@ -203,8 +226,26 @@ class EmailModel {
     }
   }
 
+  static bool _detectAttachments(dynamic payload) {
+    try {
+      if (payload == null) return false;
+      if (payload is Map<String, dynamic>) {
+        if ((payload['filename'] ?? '').toString().isNotEmpty) return true;
+        final parts = payload['parts'];
+        if (parts is List) {
+          for (final part in parts) {
+            if (_detectAttachments(part)) return true;
+          }
+        }
+      }
+    } catch (e) {
+      print('Error detecting attachments: $e');
+    }
+    return false;
+  }
+
   @override
   String toString() {
-    return 'EmailModel{id: $id, subject: $subject, sender: $sender, date: $date}';
+    return 'EmailModel{id: $id, threadId: $threadId, subject: $subject, sender: $sender, date: $date, labels: $labelIds}';
   }
 }

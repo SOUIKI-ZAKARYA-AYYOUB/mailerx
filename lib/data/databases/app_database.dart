@@ -3,7 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 class AppDatabase {
   static const _dbName = 'mailerx_local.db';
-  static const _dbVersion = 3;
+  static const _dbVersion = 5;
 
   Database? _db;
 
@@ -23,6 +23,7 @@ class AppDatabase {
       onCreate: (db, version) async {
         await _createUsersTable(db);
         await _createEmailsTable(db);
+        await _createDraftsTable(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -43,6 +44,17 @@ class AppDatabase {
           await _createEmailsTable(db);
           await db.execute(
               'CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
+        }
+        if (oldVersion < 4) {
+          await db.execute(
+              'ALTER TABLE emails ADD COLUMN threadId TEXT');
+          await db.execute(
+              'ALTER TABLE emails ADD COLUMN labels TEXT');
+          await db.execute(
+              'CREATE INDEX IF NOT EXISTS idx_emails_thread ON emails(threadId)');
+        }
+        if (oldVersion < 5) {
+          await _createDraftsTable(db);
         }
       },
     );
@@ -76,16 +88,38 @@ class AppDatabase {
       CREATE TABLE emails(
         id TEXT NOT NULL,
         accountEmail TEXT NOT NULL,
+        threadId TEXT,
         sender TEXT,
         senderEmail TEXT,
         subject TEXT,
         snippet TEXT,
         date TEXT,
         unread INTEGER NOT NULL,
+        labels TEXT,
         PRIMARY KEY(id, accountEmail)
       )
     ''');
     await db.execute(
         'CREATE INDEX IF NOT EXISTS idx_emails_account_date ON emails(accountEmail, date DESC)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_emails_thread ON emails(threadId)');
+  }
+
+  Future<void> _createDraftsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE drafts(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        accountEmail TEXT NOT NULL,
+        toEmail TEXT,
+        cc TEXT,
+        bcc TEXT,
+        subject TEXT,
+        body TEXT,
+        attachments TEXT,
+        updatedAt TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_drafts_account ON drafts(accountEmail)');
   }
 }

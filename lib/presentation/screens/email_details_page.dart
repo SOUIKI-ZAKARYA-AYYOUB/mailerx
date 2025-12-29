@@ -5,6 +5,7 @@ import 'package:mailerx/logic/services/auth_service.dart';
 import 'package:mailerx/presentation/widgets/email/email_action_buttons.dart';
 import 'package:mailerx/presentation/widgets/header/header_widget.dart';
 import 'package:provider/provider.dart';
+import 'compose_page.dart';
 import '../../logic/cubits/user/user_cubit.dart';
 import '../../logic/cubits/user/user_state.dart';
 import '../../data/repositories/user_repository.dart';
@@ -29,6 +30,8 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
   bool _isLoadingBody = true;
   bool _isRunningAction = false;
   bool _isSending = false;
+  bool _isLoadingThread = false;
+  List<Map<String, dynamic>> _threadMessages = [];
   final TextEditingController _replyController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
@@ -53,6 +56,7 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadEmailBody();
+      _loadThreadMessages();
     });
   }
 
@@ -79,6 +83,25 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
       });
     } catch (e) {
       setState(() => _isLoadingBody = false);
+    }
+  }
+
+  Future<void> _loadThreadMessages() async {
+    if (widget.email.threadId.isEmpty) return;
+    setState(() => _isLoadingThread = true);
+    try {
+      final token = await context.read<AuthService>().getAccessToken();
+      if (token == null) return;
+      final messages = await context
+          .read<EmailProvider>()
+          .loadThread(widget.email.threadId, accessToken: token);
+      setState(() {
+        _threadMessages = messages;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingThread = false);
+      }
     }
   }
 
@@ -246,6 +269,23 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     }
   }
 
+  void _openComposeReply({bool replyAll = false, bool forward = false}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ComposePage(
+          to: widget.email.senderEmail,
+          subject: forward
+              ? 'Fwd: ${widget.email.subject}'
+              : 'Re: ${widget.email.subject}',
+          body: _emailBody ?? widget.email.snippet,
+          replyToId: forward ? null : widget.email.id,
+          forwardOriginalId: forward ? widget.email.id : null,
+          replyAll: replyAll,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -333,6 +373,34 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
                           ),
                         ),
                     ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.reply_outlined, size: 18),
+                            label: Text(l10n.actionReply),
+                            onPressed: () => _openComposeReply(),
+                          ),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.reply_all_outlined, size: 18),
+                            label: const Text('Reply all'),
+                            onPressed: () => _openComposeReply(replyAll: true),
+                          ),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.forward_to_inbox_outlined, size: 18),
+                            label: const Text('Forward'),
+                            onPressed: () => _openComposeReply(forward: true),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _buildThreadSection(),
                     // AI Actions Section
                     _buildAIActionsSection(),
 
@@ -347,6 +415,94 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildThreadSection() {
+    if (widget.email.threadId.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: _isLoadingThread
+          ? Row(
+              children: const [
+                SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SizedBox(width: 12),
+                Text('Loading conversation...'),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Conversation',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (_threadMessages.isEmpty)
+                  const Text(
+                    'No other messages in this thread yet.',
+                    style: TextStyle(fontSize: 13, color: Colors.grey),
+                  )
+                else
+                  ..._threadMessages.take(6).map(
+                    (msg) => ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        msg['from'] ?? 'Unknown sender',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            msg['subject'] ?? 'No subject',
+                            style: const TextStyle(fontSize: 12),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            msg['snippet'] ?? '',
+                            style: const TextStyle(fontSize: 11, color: Colors.grey),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                      trailing: Text(
+                        msg['date'] ?? '',
+                        style:
+                            const TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 
