@@ -149,6 +149,12 @@ class AuthService with ChangeNotifier {
     }
   }
 
+  Future<String?> getFirebaseIdToken({bool forceRefresh = false}) async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) return null;
+    return await user.getIdToken(forceRefresh);
+  }
+
   @override
   void dispose() {
     _userController.close();

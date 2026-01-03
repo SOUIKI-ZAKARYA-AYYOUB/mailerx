@@ -1,101 +1,161 @@
-import 'package:sqflite/sqflite.dart';
-import '../databases/app_database.dart';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
 import '../models/local_user.dart';
 
 enum AiTool { translate, reply, summarize }
 
+typedef TokenProvider = Future<String?> Function();
+
 class UserRepository {
-  final AppDatabase _appDatabase;
-  UserRepository(this._appDatabase);
+  final String _baseUrl;
+  final TokenProvider _tokenProvider;
+  final http.Client _client;
 
-  static const _table = 'users';
+  UserRepository({
+    required String baseUrl,
+    required TokenProvider tokenProvider,
+    http.Client? client,
+  }) : _baseUrl = _normalizeBaseUrl(baseUrl),
+       _tokenProvider = tokenProvider,
+       _client = client ?? http.Client();
 
-  Future<LocalUser?> _hydrateUser(Map<String, dynamic> data) async {
-    var user = LocalUser.fromMap(data);
-    bool needsUpdate = false;
-
-    if (user.translationLimit == 0 ||
-        user.replyLimit == 0 ||
-        user.summaryLimit == 0) {
-      user = user.copyWith(
-        translationLimit:
-            user.translationLimit == 0 ? 10 : user.translationLimit,
-        replyLimit: user.replyLimit == 0 ? 10 : user.replyLimit,
-        summaryLimit: user.summaryLimit == 0 ? 10 : user.summaryLimit,
-      );
-      needsUpdate = true;
+  static String _normalizeBaseUrl(String value) {
+    var trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Base URL must not be empty.');
     }
-    final desiredTotal =
-        user.translationLimit + user.replyLimit + user.summaryLimit;
-    if (user.aiLimit != desiredTotal) {
-      user = user.copyWith(aiLimit: desiredTotal);
-      needsUpdate = true;
+    if (trimmed.endsWith('/')) {
+      trimmed = trimmed.substring(0, trimmed.length - 1);
     }
-    if (needsUpdate) {
-      await updateUser(user);
-    }
-    return user;
+    return trimmed;
   }
 
-  Future<LocalUser?> getUser() async {
-    final db = await _appDatabase.database;
-    final res = await db.query(_table, limit: 1);
-    if (res.isEmpty) return null;
-    return _hydrateUser(res.first);
+  Uri _usersUri() => Uri.parse('$_baseUrl/users');
+
+  Uri _userUri(String email) {
+    final encodedEmail = Uri.encodeComponent(email);
+    return Uri.parse('$_baseUrl/users/$encodedEmail');
+  }
+
+  Future<Map<String, String>> _headers() async {
+    final token = await _tokenProvider();
+    if (token == null || token.isEmpty) {
+      throw Exception('Firebase ID token is missing.');
+    }
+    return {
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/json',
+    };
   }
 
   Future<LocalUser?> getUserByEmail(String email) async {
-    final db = await _appDatabase.database;
-    final res = await db.query(
-      _table,
-      where: 'email = ?',
-      whereArgs: [email],
-      limit: 1,
+    final response = await _client.get(
+      _userUri(email),
+      headers: await _headers(),
     );
-    if (res.isEmpty) return null;
-    return _hydrateUser(res.first);
+
+    if (response.statusCode == 404) {
+      return null;
+    }
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load user: ${response.body}');
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final user = LocalUser.fromMap(data);
+    return _hydrateUser(user);
   }
 
   Future<LocalUser> createUser(LocalUser user) async {
-    final db = await _appDatabase.database;
-    final id = await db.insert(_table, user.toMap());
-    return user.copyWith(id: id);
+    final response = await _client.post(
+      _usersUri(),
+      headers: await _headers(),
+      body: jsonEncode(user.toMap()),
+    );
+
+    if (response.statusCode != 201) {
+      throw Exception('Failed to create user: ${response.body}');
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return LocalUser.fromMap(data);
   }
 
-  Future<void> updateUser(LocalUser user) async {
-    if (user.id == null) return;
-    final db = await _appDatabase.database;
-    await db.update(
-      _table,
-      user.toMap(),
-      where: 'id = ?',
-      whereArgs: [user.id],
+  Future<LocalUser> updateUser(LocalUser user) async {
+    final response = await _client.put(
+      _userUri(user.email),
+      headers: await _headers(),
+      body: jsonEncode(user.toMap()),
     );
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to update user: ${response.body}');
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return LocalUser.fromMap(data);
   }
 
   Future<void> deleteUser() async {
-    final db = await _appDatabase.database;
-    await db.delete(_table);
+    throw UnimplementedError(
+      'Deleting users is not supported in the remote repository.',
+    );
   }
 
-  /// Resets usage if more than 30 days elapsed since periodStart.
+  Future<LocalUser> _hydrateUser(LocalUser user) async {
+    var patched = user;
+    bool needsUpdate = false;
+    const minLimit = 10;
+
+    if (patched.translationLimit == 0) {
+      patched = patched.copyWith(translationLimit: minLimit);
+      needsUpdate = true;
+    }
+    if (patched.replyLimit == 0) {
+      patched = patched.copyWith(replyLimit: minLimit);
+      needsUpdate = true;
+    }
+    if (patched.summaryLimit == 0) {
+      patched = patched.copyWith(summaryLimit: minLimit);
+      needsUpdate = true;
+    }
+
+    final desiredTotal =
+        patched.translationLimit + patched.replyLimit + patched.summaryLimit;
+    if (patched.aiLimit != desiredTotal) {
+      patched = patched.copyWith(aiLimit: desiredTotal);
+      needsUpdate = true;
+    }
+
+    if (needsUpdate) {
+      patched = await updateUser(patched);
+    }
+
+    return patched;
+  }
+
   Future<LocalUser> ensurePeriod(LocalUser user) async {
     final now = DateTime.now();
-    final int translationLimit = user.translationLimit == 0 ? 10 : user.translationLimit;
-    final int replyLimit = user.replyLimit == 0 ? 10 : user.replyLimit;
-    final int summaryLimit = user.summaryLimit == 0 ? 10 : user.summaryLimit;
+    final translationLimit = user.translationLimit == 0
+        ? 10
+        : user.translationLimit;
+    final replyLimit = user.replyLimit == 0 ? 10 : user.replyLimit;
+    final summaryLimit = user.summaryLimit == 0 ? 10 : user.summaryLimit;
 
-    LocalUser working = user.copyWith(
+    var working = user.copyWith(
       translationLimit: translationLimit,
       replyLimit: replyLimit,
       summaryLimit: summaryLimit,
     );
 
     final desiredTotal = translationLimit + replyLimit + summaryLimit;
-
     if (working.aiLimit != desiredTotal) {
       working = working.copyWith(aiLimit: desiredTotal);
     }
+
     if (now.difference(user.periodStart).inDays >= 30) {
       final resetUser = working.copyWith(
         aiUsed: 0,
@@ -104,16 +164,15 @@ class UserRepository {
         summaryUsed: 0,
         periodStart: now,
       );
-      await updateUser(resetUser);
-      return resetUser;
+      return await updateUser(resetUser);
     }
+
     if (working != user) {
-      await updateUser(working);
+      working = await updateUser(working);
     }
     return working;
   }
 
-  /// Increment AI usage by tool; throws if at or above limit.
   Future<LocalUser> incrementUsage(LocalUser user, AiTool tool) async {
     final refreshed = await ensurePeriod(user);
 
@@ -126,8 +185,7 @@ class UserRepository {
           translationUsed: refreshed.translationUsed + 1,
           aiUsed: refreshed.aiUsed + 1,
         );
-        await updateUser(updated);
-        return updated;
+        return await updateUser(updated);
       case AiTool.reply:
         if (refreshed.replyUsed >= refreshed.replyLimit) {
           throw Exception('Reply limit reached for current period');
@@ -136,8 +194,7 @@ class UserRepository {
           replyUsed: refreshed.replyUsed + 1,
           aiUsed: refreshed.aiUsed + 1,
         );
-        await updateUser(updated);
-        return updated;
+        return await updateUser(updated);
       case AiTool.summarize:
         if (refreshed.summaryUsed >= refreshed.summaryLimit) {
           throw Exception('Summary limit reached for current period');
@@ -146,12 +203,10 @@ class UserRepository {
           summaryUsed: refreshed.summaryUsed + 1,
           aiUsed: refreshed.aiUsed + 1,
         );
-        await updateUser(updated);
-        return updated;
+        return await updateUser(updated);
     }
   }
 
-  /// Upgrade plan; updates limit and plan name.
   Future<LocalUser> upgradePlan({
     required LocalUser user,
     required String planName,
@@ -166,7 +221,6 @@ class UserRepository {
       summaryLimit: summaryLimit,
       aiLimit: translationLimit + replyLimit + summaryLimit,
     );
-    await updateUser(updated);
-    return updated;
+    return await updateUser(updated);
   }
 }

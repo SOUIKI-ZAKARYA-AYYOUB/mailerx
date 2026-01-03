@@ -13,6 +13,8 @@ import 'l10n/app_localizations.dart';
 import 'service_locator.dart';
 import 'logic/cubits/user/user_cubit.dart';
 import 'logic/cubits/auth/auth_cubit.dart';
+import 'config/backend_config.dart';
+import 'data/repositories/user_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +40,15 @@ class MailerXApp extends StatelessWidget {
           BlocProvider(
             create: (context) => AuthCubit(context.read<AuthService>()),
           ),
-          BlocProvider(create: (_) => UserCubit(sl())),
+          BlocProvider(
+            create: (context) => UserCubit(
+              UserRepository(
+                baseUrl: backendBaseUrl,
+                tokenProvider: () =>
+                    context.read<AuthService>().getFirebaseIdToken(),
+              ),
+            ),
+          ),
         ],
         child: Builder(
           builder: (context) {
