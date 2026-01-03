@@ -174,37 +174,33 @@ class UserRepository {
   }
 
   Future<LocalUser> incrementUsage(LocalUser user, AiTool tool) async {
-    final refreshed = await ensurePeriod(user);
+    // Use server-side atomic increment endpoint to avoid race conditions
+    final uri = Uri.parse(
+      '$_baseUrl/users/${Uri.encodeComponent(user.email)}/increment',
+    );
+    final toolName = () {
+      switch (tool) {
+        case AiTool.translate:
+          return 'translate';
+        case AiTool.reply:
+          return 'reply';
+        case AiTool.summarize:
+          return 'summary';
+      }
+    }();
 
-    switch (tool) {
-      case AiTool.translate:
-        if (refreshed.translationUsed >= refreshed.translationLimit) {
-          throw Exception('Translation limit reached for current period');
-        }
-        final updated = refreshed.copyWith(
-          translationUsed: refreshed.translationUsed + 1,
-          aiUsed: refreshed.aiUsed + 1,
-        );
-        return await updateUser(updated);
-      case AiTool.reply:
-        if (refreshed.replyUsed >= refreshed.replyLimit) {
-          throw Exception('Reply limit reached for current period');
-        }
-        final updated = refreshed.copyWith(
-          replyUsed: refreshed.replyUsed + 1,
-          aiUsed: refreshed.aiUsed + 1,
-        );
-        return await updateUser(updated);
-      case AiTool.summarize:
-        if (refreshed.summaryUsed >= refreshed.summaryLimit) {
-          throw Exception('Summary limit reached for current period');
-        }
-        final updated = refreshed.copyWith(
-          summaryUsed: refreshed.summaryUsed + 1,
-          aiUsed: refreshed.aiUsed + 1,
-        );
-        return await updateUser(updated);
+    final response = await _client.post(
+      uri,
+      headers: await _headers(),
+      body: jsonEncode({'tool': toolName}),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to increment usage: ${response.body}');
     }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return LocalUser.fromMap(data);
   }
 
   Future<LocalUser> upgradePlan({

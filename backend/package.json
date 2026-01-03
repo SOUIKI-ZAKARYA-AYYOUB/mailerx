@@ -5,7 +5,9 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js"
+    "dev": "nodemon src/index.js",
+    "list:firestore": "FIREBASE_SERVICE_ACCOUNT_PATH=serviceAccountKey.json node src/listFirestore.js",
+    "seed:firestore": "FIREBASE_SERVICE_ACCOUNT_PATH=serviceAccountKey.json node src/seedFirestore.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
